@@ -1,0 +1,27 @@
+const mongoose = require("mongoose");
+
+const itemSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Name of the item is required."],
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ["Flat-Rate", "Parametric"],
+      required: [true, "Type of the item is required."],
+    },
+    unitPrice: {
+      type: Number,
+      required: [true, "Unit Price of the item is required."],
+    },
+    formula: {
+      type: String,
+      default: null,
+    },
+  },
+  { timestamps: true },
+);
+
+module.exports = mongoose.model("Item", itemSchema);
