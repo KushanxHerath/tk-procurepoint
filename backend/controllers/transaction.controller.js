@@ -1,10 +1,33 @@
 /** @type {import('mongoose').Model} */
 const Transaction = require("../models/transaction.model");
+const Counter = require("../models/counter.model");
+const mongoose = require("mongoose");
 
 //CREATE
 async function createSingleTransaction(req, res) {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
-    const newBill = await Transaction.create(req.body);
+    const nextBillNo = await Counter.findOneAndUpdate(
+      { name: "billNo" },
+      { $inc: { value: 1 } },
+      { new: true, upsert: true, session },
+    );
+
+    const formattedBillNo = nextBillNo.value.toString().padStart(8, "0");
+
+    const [newBill] = await Transaction.create(
+      [
+        {
+          billNo: formattedBillNo, // ඔයාට ඕන නම් මෙතනට formatted එක දාන්න
+          ...req.body,
+        },
+      ],
+      { session },
+    );
+
+    await session.commitTransaction();
 
     res.status(200).json({
       success: true,
@@ -12,7 +35,11 @@ async function createSingleTransaction(req, res) {
       data: newBill,
     });
   } catch (error) {
+    await session.abortTransaction();
+
     res.status(500).json({ success: false, message: error.message });
+  } finally {
+    session.endSession();
   }
 }
 
@@ -106,3 +133,11 @@ async function deleteSingleBillByBillNo(req, res) {
     res.status(500).json({ success: false, message: error.message });
   }
 }
+
+module.exports = {
+  createSingleTransaction,
+  getMultipleTransactionsPaginated,
+  getSingleBillByBillNo,
+  updateSingleBillByBillNo,
+  deleteSingleBillByBillNo,
+};

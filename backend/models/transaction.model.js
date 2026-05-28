@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const transactionSchema = new mongoose.Schema(
   {
     billNo: {
-      type: Number,
+      type: String,
       required: [true, "Bill Number is required"],
       unique: true,
       index: true,
