@@ -6,9 +6,13 @@ const cors = require("cors");
 const app = express();
 require("dotenv").config();
 
+const counterRouter = require("./routes/counter.router");
+
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/counter", counterRouter);
 
 mongoose
   .connect(process.env.MONGO_URI)

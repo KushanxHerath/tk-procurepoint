@@ -8,4 +8,6 @@ const {
 router.post("/", createSingleCounter);
 
 //DELETE
-router.delete("/:id", deleteSingleCounterById);
+router.delete("/:name", deleteSingleCounterById);
+
+module.exports = router;

@@ -1,10 +1,11 @@
 const mongoose = require("mongoose");
 
 const counterSchema = mongoose.Schema({
-  _id: {
+  name: {
     type: String,
     required: true,
     unique: true,
+    index: true,
   },
   value: {
     type: Number,

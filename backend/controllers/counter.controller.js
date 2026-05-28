@@ -22,8 +22,8 @@ async function createSingleCounter(req, res) {
 
 async function deleteSingleCounterById(req, res) {
   try {
-    const { id } = req.params;
-    const deletedCounter = await Counter.findByIdAndDelete(id);
+    const { name } = req.params;
+    const deletedCounter = await Counter.findOneAndDelete({ name });
 
     if (!deletedCounter) {
       return res
