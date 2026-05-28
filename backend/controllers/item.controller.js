@@ -1,0 +1,124 @@
+const Item = require("../models/item.model");
+/**
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ */
+
+//CREATE
+async function createSingleItem(req, res) {
+  try {
+    const newItem = await Item.create(req.body);
+
+    res.status(200).json({
+      success: true,
+      message: "Item created successfully.",
+      data: newItem,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+//READ
+//Fetching all/multiple Items will solely be in paginated format
+async function getMultipleItemsPaginated(req, res) {
+  try {
+    const limit = parseInt(req.query.limit) || 15;
+    const page = parseInt(req.query.page) || 1;
+    const skip = (page - 1) * limit;
+
+    const [items, totalItems] = await Promise.all([
+      Item.find().skip(skip).limit(limit),
+      Item.countDocuments(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Items fetched successfully.",
+      page,
+      limit,
+      totalItems,
+      data: items,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+async function getSingleItemById(req, res) {
+  try {
+    const { id } = req.params;
+    const item = await Item.findById(id);
+
+    if (!item) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Item not found." });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Item fetched succesfully.",
+      data: item,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+//UPDATE
+async function updateSingleItembyId(req, res) {
+  try {
+    const { id } = req.params;
+
+    const updatedItem = await Item.findByIdAndUpdate(id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!updatedItem) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Item not found." });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Item updated successfully.",
+      data: updatedItem,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+//DELETE
+async function deleteSingleItemById(req, res) {
+  try {
+    const { id } = req.params;
+
+    const deletedItem = await Item.findByIdAndDelete(id);
+
+    if (!deletedItem) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Item not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Item deleted successfully",
+      data: deletedItem,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+module.exports = {
+  createSingleItem,
+  getMultipleItemsPaginated,
+  getSingleItemById,
+  updateSingleItembyId,
+  deleteSingleItemById,
+};
