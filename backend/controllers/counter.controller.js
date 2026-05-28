@@ -1,6 +1,11 @@
 /** @type {import('mongoose').Model} */
 const Counter = require("../models/counter.model");
 
+/**
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ */
+
 async function createSingleCounter(req, res) {
   try {
     const newCounter = await Counter.create(req.body);
@@ -15,8 +20,9 @@ async function createSingleCounter(req, res) {
   }
 }
 
-async function deleteCounterById(req, res) {
+async function deleteSingleCounterById(req, res) {
   try {
+    const { id } = req.params;
     const deletedCounter = await Counter.findByIdAndDelete(id);
 
     if (!deletedCounter) {
@@ -34,3 +40,5 @@ async function deleteCounterById(req, res) {
     res.status(500).json({ success: false, message: error.message });
   }
 }
+
+module.exports = { createSingleCounter, deleteSingleCounterById };
