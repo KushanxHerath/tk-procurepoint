@@ -108,3 +108,11 @@ async function deleteSingleSupplierById() {
     res.status(500).json({ success: false, message: error.message });
   }
 }
+
+module.exports = {
+  createSingleSupplier,
+  getMultipleSuppliersPaginated,
+  getSingleSupplierByIdOrName,
+  updateSingleSupplierById,
+  deleteSingleSupplierById,
+};
