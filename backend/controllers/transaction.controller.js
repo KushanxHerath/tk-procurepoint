@@ -5,29 +5,19 @@ const mongoose = require("mongoose");
 
 //CREATE
 async function createSingleTransaction(req, res) {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
     const nextBillNo = await Counter.findOneAndUpdate(
       { name: "billNo" },
       { $inc: { value: 1 } },
-      { new: true, upsert: true, session },
+      { returnDocument: "after", upsert: true },
     );
 
-    const formattedBillNo = nextBillNo.value.toString().padStart(8, "0");
+    const formattedBillNo = nextBillNo.value.toString().padStart(6, "0");
 
-    const [newBill] = await Transaction.create(
-      [
-        {
-          billNo: formattedBillNo, // ඔයාට ඕන නම් මෙතනට formatted එක දාන්න
-          ...req.body,
-        },
-      ],
-      { session },
-    );
-
-    await session.commitTransaction();
+    const newBill = await Transaction.create({
+      billNo: formattedBillNo, // ඔයාට ඕන නම් මෙතනට formatted එක දාන්න
+      ...req.body,
+    });
 
     res.status(200).json({
       success: true,
@@ -38,8 +28,6 @@ async function createSingleTransaction(req, res) {
     await session.abortTransaction();
 
     res.status(500).json({ success: false, message: error.message });
-  } finally {
-    session.endSession();
   }
 }
 
