@@ -1,0 +1,110 @@
+/** @type {import('mongoose').Model} */
+const Supplier = require("../models/supplier.model");
+
+//CREATE
+async function createSingleSupplier(req, res) {
+  try {
+    const newSupplier = await Supplier.create(req.body);
+
+    res.status(200).json({
+      success: true,
+      message: "New Supplier created successfully.",
+      data: newSupplier,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+//READ
+//Fetching all/multiple suppliers will solely be in paginated format
+async function getMultipleSuppliersPaginated(req, res) {
+  try {
+    const limit = req.query.limit || 15;
+    const page = req.query.page || 1;
+    const skip = (page - 1) * limit;
+
+    const suppliers = await Supplier.find()
+      .sort({ name: 1 })
+      .skip(skip)
+      .limit(limit);
+
+    res.status(200).json({
+      success: true,
+      message: "multiple Suppliers fetched successfully.",
+      data: suppliers,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+async function getSingleSupplierByIdOrName() {
+  try {
+    const { identifier } = req.params;
+    const supplier = await Supplier.findOne({
+      $or: [{ _id: identifier }, { name: identifier }],
+    });
+
+    if (!supplier) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Supplier not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Supplier fetched successfully",
+      data: supplier,
+    });
+  } catch (error) {}
+}
+
+//UPDATE
+async function updateSingleSupplierById(req, res) {
+  try {
+    const { id } = req.params;
+
+    const updatedSuplier = await Supplier.findByIdAndUpdate(id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!updatedSuplier) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Supplier not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Supplier updated successfully",
+      data: updatedSuplier,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+//DELETE
+async function deleteSingleSupplierById() {
+  try {
+    const { id } = req.params;
+
+    const deletedSupplier = await Supplier.findByIdAndDelete(id);
+
+    if (!deletedSupplier) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Supplier not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Supplier deleted successfully",
+      data: deletedSupplier,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+}
