@@ -6,6 +6,7 @@ const transactionSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Bill Number is required"],
       unique: true,
+      index: true,
     },
     supplier: {
       type: mongoose.Schema.Types.ObjectId,
@@ -30,6 +31,10 @@ const transactionSchema = new mongoose.Schema(
         unitPrice: {
           type: Number,
           required: [true, "Unit price of an item is missing"],
+        },
+        mentionedPrice: {
+          type: Number,
+          required: [true, "Mentioned price is needed"],
         },
         lineTotal: {
           type: Number,
