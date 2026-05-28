@@ -20,3 +20,5 @@ router.patch("/:id", updateSingleItembyId);
 
 //DELETE
 router.delete("/:id", deleteSingleItemById);
+
+module.exports = router;
