@@ -1,29 +1,55 @@
 const User = require("../models/user.model");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 //CREATE
 async function loginUser(req, res) {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email });
+  try {
+    const { email, password } = req.body;
 
-  // Password එක match වෙනවද බලන්න
-  if (user && (await user.matchPassword(password))) {
-    res.json({ message: "Login success!" });
-  } else {
-    res.status(401).json({ message: "Invalid user credentials" });
+    const user = await User.findOne({ email });
+
+    if (user && (await user.matchPassword(password))) {
+      
+      const token = jwt.sign(
+        { id: user._id, role: user.role }, //payload 
+        process.env.JWT_SECRET, // secret key
+        { expiresIn: '30d' }    // Token validity period
+      );
+
+      res.status(200).json({
+        success: true,
+        message: "Login success!",
+        result: {
+          token: token, // මෙන්න මේ ටෝකන් එක තමයි Frontend එකට යන්නේ
+          user: {
+            id: user._id,
+            username: user.username,
+            role: user.role
+          }
+        }
+      });
+      
+    } else {
+      res.status(401).json({ success: false, message: "Invalid email or password" });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 }
 
-async function createSingleUser(req, res) {
+
+async function createSingleUser(req, res, next) {
   try {
     const newUser = await User.create(req.body);
-
     res.status(200).json({
       success: true,
       message: "User created successfully",
       data: newUser,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    // res.status(500) එකට කලින් next(error) දෙන්න
+    next(error); 
   }
 }
 

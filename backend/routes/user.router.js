@@ -1,5 +1,4 @@
 const router = require("express").Router();
-const { deleteSingleItemById } = require("../controllers/item.controller");
 const {
   loginUser,
   createSingleUser,
@@ -21,4 +20,6 @@ router.get("/:id", getSingleUserbyId);
 router.patch("/:id", updateSingleUserById);
 
 //DELETE
-router.delete("/:id", deleteSingleItemById);
+router.delete("/:id", deleteSingleUserById);
+
+module.exports = router;

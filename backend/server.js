@@ -9,6 +9,7 @@ require("dotenv").config();
 const counterRouter = require("./routes/counter.router");
 const itemRouter = require("./routes/item.router");
 const transactionRouter = require("./routes/transaction.router");
+const userRouter = require("./routes/user.router");
 
 app.use(helmet());
 app.use(cors());
@@ -17,6 +18,7 @@ app.use(express.json());
 app.use("/api/counters", counterRouter);
 app.use("/api/items", itemRouter);
 app.use("/api/transactions", transactionRouter);
+app.use("/api/users", userRouter);
 
 mongoose
   .connect(process.env.MONGO_URI)
