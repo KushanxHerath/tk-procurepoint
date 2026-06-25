@@ -120,6 +120,7 @@ async function updateSingleUserById(req, res) {
   }
 }
 
+//DELETE
 async function deleteSingleUserById(req, res) {
   try {
     const { id } = req.params;
