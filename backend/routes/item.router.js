@@ -7,18 +7,19 @@ const {
   updateSingleItembyId,
   deleteSingleItemById,
 } = require("../controllers/item.controller");
+const { protect, authorize } = require("../middlewares/auth.middleware");
 
 //CREATE
-router.post("/", createSingleItem);
+router.post("/", protect, authorize("Manager" , "Owner"),createSingleItem);
 
 //READ
-router.get("/:id", getSingleItemById);
-router.get("/", getMultipleItemsPaginated);
+router.get("/:id", protect, authorize("Cashier", "Manager" , "Owner"),getSingleItemById);
+router.get("/", protect, authorize("Cashier" , "Manager", "Owner"),getMultipleItemsPaginated);
 
 //UPDATE
-router.patch("/:id", updateSingleItembyId);
+router.patch("/:id", protect, authorize("Manager", "Owner"),updateSingleItembyId);
 
 //DELETE
-router.delete("/:id", deleteSingleItemById);
+router.delete("/:id", protect, authorize("Owner"),deleteSingleItemById);
 
 module.exports = router;

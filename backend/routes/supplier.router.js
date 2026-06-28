@@ -6,16 +6,17 @@ const {
   updateSingleSupplierById,
   deleteSingleSupplierById,
 } = require("../controllers/supplier.controller");
+const { protect } = require("../middlewares/auth.middleware");
 
 //CREATE
-router.post("/", createSingleSupplier);
+router.post("/", protect, authorize("Manager", "Owner") ,createSingleSupplier);
 
 //READ
-router.get("/", getMultipleSuppliersPaginated);
-router.get("/:identifier", getSingleSupplierByIdOrName);
+router.get("/", protect, authorize("Cashier", "Manager" , "Owner"), getMultipleSuppliersPaginated);
+router.get("/:identifier", protect, authorize("Cashier", "Manager", "Owner"),getSingleSupplierByIdOrName);
 
 //UPDATE
-router.patch("/:id", updateSingleSupplierById);
+router.patch("/:id", protect, authorize("Manager" , "Owner"), updateSingleSupplierById);
 
 //DELETE
-router.delete("/:id", deleteSingleSupplierById);
+router.delete("/:id", protect, authorize("Owner"),deleteSingleSupplierById);
