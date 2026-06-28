@@ -5,9 +5,9 @@ const jwt = require("jsonwebtoken");
 //CREATE
 async function loginUser(req, res) {
   try {
-    const { email, password } = req.body;
+    const { username, password } = req.body;
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ username });
 
     if (user && (await user.matchPassword(password))) {
       

@@ -14,22 +14,22 @@ const protect = async (req, res, next) => {
       
       next();
     } catch (error) {
-      return res.status(401).json({ success: false, message: "Not authorized, token failed" });
+      return res.status(401).json({ success: false, message: "Not authorized, invalid Access Token" });
     }
   }
 
   if (!token) {
-    return res.status(401).json({ success: false, message: "Not authorized, no token provided" });
+    return res.status(401).json({ success: false, message: "Not authorized, You must be a staff member to perform this action" });
   }
 };
 
 const authorize = (...allowedRoles) => {
   return (req, res, next) => {
-    //
+    const rolesText = allowedRoles.join(" or ");
     if (!req.user || !allowedRoles.includes(req.user.role)) {
       return res.status(403).json({ 
         success: false, 
-        message: "You don't have permission to take this action." 
+        message: `Access denied! You must be ${rolesText} to perform this action` 
       });
     }
     next();
