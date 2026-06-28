@@ -6,7 +6,7 @@ const {
   updateSingleSupplierById,
   deleteSingleSupplierById,
 } = require("../controllers/supplier.controller");
-const { protect } = require("../middlewares/auth.middleware");
+const { protect, authorize } = require("../middlewares/auth.middleware");
 
 //CREATE
 router.post("/", protect, authorize("Manager", "Owner") ,createSingleSupplier);
@@ -20,3 +20,5 @@ router.patch("/:id", protect, authorize("Manager" , "Owner"), updateSingleSuppli
 
 //DELETE
 router.delete("/:id", protect, authorize("Owner"),deleteSingleSupplierById);
+
+module.exports = router
