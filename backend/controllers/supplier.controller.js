@@ -28,10 +28,15 @@ async function getMultipleSuppliersPaginated(req, res) {
       .sort({ name: 1 })
       .skip(skip)
       .limit(limit);
+    
+    const totalSuppliers = await Supplier.countDocuments();
 
     res.status(200).json({
       success: true,
       message: "multiple Suppliers fetched successfully.",
+      totalSuppliers,
+      page,
+      limit,
       data: suppliers,
     });
   } catch (error) {
@@ -39,17 +44,28 @@ async function getMultipleSuppliersPaginated(req, res) {
   }
 }
 
-async function getSingleSupplierByIdOrName() {
+const mongoose = require("mongoose"); // මූඩියුල් එක උඩින් require කරගන්න
+
+async function getSingleSupplierByIdOrName(req, res) {
   try {
     const { identifier } = req.params;
-    const supplier = await Supplier.findOne({
-      $or: [{ _id: identifier }, { name: identifier }],
-    });
+
+    // 1. identifier එක ObjectId එකක් ද කියලා චෙක් කරන්න
+    const isObjectId = mongoose.Types.ObjectId.isValid(identifier);
+
+    const query = {
+      $or: [
+        // 2. ObjectId එකක් නම් විතරක් _id එකට දාන්න
+        ...(isObjectId ? [{ _id: identifier }] : []), 
+        // name එක හැමවෙලේම check කරන්න
+        { name: identifier } 
+      ],
+    };
+
+    const supplier = await Supplier.findOne(query);
 
     if (!supplier) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Supplier not found" });
+      return res.status(404).json({ success: false, message: "Supplier not found" });
     }
 
     res.status(200).json({
@@ -57,7 +73,9 @@ async function getSingleSupplierByIdOrName() {
       message: "Supplier fetched successfully",
       data: supplier,
     });
-  } catch (error) {}
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
 }
 
 //UPDATE
@@ -87,7 +105,7 @@ async function updateSingleSupplierById(req, res) {
 }
 
 //DELETE
-async function deleteSingleSupplierById() {
+async function deleteSingleSupplierById(req,res) {
   try {
     const { id } = req.params;
 
