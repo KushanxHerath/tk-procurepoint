@@ -1,3 +1,58 @@
-.grid-main-layout{
-    
+.grid-main-layout {
+    display: grid;
+    grid-template-columns: 250px 1fr;
 }
+
+.grid-main-layout .div-sidebar {
+    background-color: #fafafa;
+    height: calc(100vh - 80px);
+}
+
+.div-sidebar .top-margin {
+    /* background-color: lightblue; */
+    padding: 10px;
+}
+
+/* --- මෙන්න මේ ටික තමයි වෙනස් කළේ --- */
+
+.div-sidebar .top-margin .div-click {
+    display: flex;               /* Flexbox on කළා */
+    justify-content: flex-end;   /* ඇතුලේ තියෙන දේවල් දකුණු කෙළවරටම යැව්වා */
+}
+
+.div-sidebar .top-margin .div-click button {
+    /* margin-left: auto; දැන් අවශ්‍ය වෙන්නේ නෑ මොකද උඩින් justify-content: flex-end; දුන්න නිසා */
+    font-size: 24px;
+    font-weight: 500;
+    color: #FD6100;
+    border: none;
+    background-color: transparent;
+}
+
+/* ----------------------------------- */
+
+.div-sidebar .top-margin .div-u {
+    width: 100%;
+    height: 1px;
+    background-color: #FD6100;
+    margin-top: 5px; /* Button එකට යටින් පොඩි ඉඩක් තියන්න මේක එකතු කළා */
+}
+
+.bt-nav{
+    width: 100%;
+    padding: 10px;
+    border: none;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    color: #8B7D75;
+    background-color: transparent;
+}
+
+.bt-nav img{
+    height: 40px;
+    width: 40px;
+    margin-right: 5px;
+}
+
+.bt-nav {}
