@@ -1,0 +1,12 @@
+.container-th{
+    background-color: #F8F9FB;
+    display: flex;
+    padding: 3px 10px;
+    border-bottom: 1px solid #D9D9D9;
+}
+
+.col{
+    /* border: 1px solid red; */
+    display: flex;
+    align-items: center;
+}
