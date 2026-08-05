@@ -1,0 +1,89 @@
+.container-header{
+    background-color: #FFF7E9;
+    box-sizing: border-box;
+    /* border: 1px red solid; */
+    height: 80px;
+
+    padding-left : 5%;
+    padding-right: 5%;
+    padding-top: 10px;
+    padding-bottom:10px;
+
+    display:flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+
+/*------------ LOGO ------------------------------------------------------------*/
+.container-header .container-logo{
+    /* border: 1px red solid; */
+    height: 100%;
+
+    display:flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+}
+
+.container-header .container-logo .div-logo{
+    /* background-color: lightblue; */
+}
+
+.container-header .container-logo .div-logo .logo{
+    background-color: #FD6100;
+    height: 50px;
+    width:50px;
+    border-radius: 50%;
+
+}
+
+.container-header .container-logo .div-company-name{
+    /* background-color: lightpink; */
+
+    font-size: 24px;
+    font-weight: 500;
+}
+
+
+/*------------ PROFILE ------------------------------------------------------------*/
+.container-profile{
+    display:flex;
+    flex-direction: row;
+    gap: 7px;
+}
+
+.container-profile .div-pfp{
+    /* background-color: lightblue; */
+}
+
+.container-profile .div-pfp .pfp{
+    background-color:#FD6100;
+    height: 50px;
+    width: 50px;
+    border-radius: 50%;
+}
+
+.container-profile .div-username{
+    display:flex;
+    flex-direction: column;
+
+    justify-content: center;
+}
+
+.container-header .div-username .username{
+    /* background-color: lightgray; */
+    font-size: 16px;
+    font-weight: 500;
+
+    margin-top: -3px;
+    margin-bottom: -3px;
+}
+.container-header .div-username .role{
+    /* background-color: lightseagreen; */
+    font-size: 14px;
+
+    margin-top: -3px;
+    margin-bottom: -3px;
+}
