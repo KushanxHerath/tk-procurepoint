@@ -10,6 +10,16 @@ function MainLayout() {
               </button>
             </div>)
 
+  const NavBTSelected = () => (
+    <div className="div-nav-bt selected">
+      <button className="bt-nav">
+        <img src="draft-bills.png" alt="" />
+        <span>Draft Bills</span>
+        <div className="div-selected"></div>
+      </button>
+    </div>
+  )
+
   return (
     <div>
       <Header/>
@@ -25,6 +35,7 @@ function MainLayout() {
           </div>
           <div className="div-nav">
             <NavBT/>
+            <NavBTSelected/>
           </div>
         </div>
         <Outlet/>
