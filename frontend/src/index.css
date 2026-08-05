@@ -12,3 +12,24 @@
 button{
     cursor: pointer; 
 }
+
+.btn{
+    box-sizing: border-box;
+    border-radius: 5px;
+    font-size: 16px;
+    border: none;
+    padding: 5px 10px;
+    font-weight: 500;
+}
+
+button.bo{
+    color: #8B7D75;
+    background-color: transparent;
+    border: 1px solid #8B7D75;
+}
+
+button.orng{
+    background-color: #FD6100;
+    border:1px solid #FD6100;
+    color: white;
+}

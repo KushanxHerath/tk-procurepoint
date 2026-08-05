@@ -1,8 +1,32 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom"
+import { NavLink, Outlet, useLocation } from "react-router-dom"
 import Header from "../Header/Header"
 import './MainLayout.css'
 
 function MainLayout() {
+
+  const location = useLocation();
+
+  
+  switch(location.pathname) {
+    case '/':
+      document.title = 'POB'
+      break;
+    case '/draft-bills':
+      document.title = 'Draft Bills'
+      break;
+    case '/items':
+      document.title = 'Items'
+      break;
+    case '/suppliers':
+      document.title = 'Suppliers'
+      break;
+    case '/purchase-history':
+      document.title = 'Purchase History'
+      break;
+    default:
+      document.title = 'TK ProcurePoint'
+      break;
+    }
 
   const NavBT = ({page, route, image}:any) => (
     // const navigate = useNavigate();
@@ -34,7 +58,11 @@ function MainLayout() {
             <NavBT image={"purchase-history"} page={"Purchase History"} route={"/purchase-history"}/>
           </div>
         </div>
-        <Outlet/>
+        <div className="div-content">
+          <h1 className="h1-page">{document.title}</h1>
+          <div className="div-u"></div>
+          <Outlet/>
+        </div>
       </div>
     </div>
   )

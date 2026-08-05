@@ -1,8 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import MainLayout from './Layouts/MainLayout/MainLayout';
+import POB from './Pages/POB/POB';
 
 // --- Placeholder Components ---
-const POB = () => <h2>POB</h2>;
 const DraftBills = () => <h2>Draft Bills</h2>;
 const Items = () => <h2>Items Management</h2>;
 const Suppliers = () => <h2>Suppliers</h2>;
