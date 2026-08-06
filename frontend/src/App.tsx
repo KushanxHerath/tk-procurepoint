@@ -2,10 +2,10 @@ import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import MainLayout from "./Layouts/MainLayout/MainLayout";
 import POB from "./Pages/POB/POB";
 import DraftBills from "./Pages/DraftBills/DraftBills";
+import Items from "./Pages/Items/Items";
+import Suppliers from "./Pages/Suppliers/Suppliers";
 
 // --- Placeholder Components ---
-const Items = () => <h2>Items Management</h2>;
-const Suppliers = () => <h2>Suppliers</h2>;
 const PurchaseHistory = () => <h2>Purchase History</h2>;
 const NotFound = () => <h2>404 - Page Not Found</h2>;
 
