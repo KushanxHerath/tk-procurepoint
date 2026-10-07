@@ -12,6 +12,7 @@ function Suppliers() {
     { colName: "Created At", width: "200px", flex: 0, alignment: "ar" },
     { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
   ];
+
   return (
     <>
       <ButtonList>

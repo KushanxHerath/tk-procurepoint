@@ -1,10 +1,11 @@
-import './TableHeader.css';
+import "./TableHeader.css";
 
 export interface Column {
-  colName: string;
+  colName?: string;
+  colData?: string;
   width?: string;
-  flex: number;
-  alignment: 'al' | 'ac' | 'ar';
+  flex: number | string;
+  alignment: "al" | "ac" | "ar";
 }
 
 export interface TableHeaderProps {
@@ -20,7 +21,7 @@ export function TableHeader({ columns }: TableHeaderProps) {
           className={`col ${col.alignment}`}
           style={{
             flexGrow: col.flex,
-            width: col.width
+            width: col.width,
           }}
         >
           {col.colName}
