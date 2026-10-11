@@ -1,4 +1,5 @@
 // import TableHeader from '../../Components/TableHeader/TableHeader'
+import { useState } from "react";
 import { TableHeader } from "../../Components/TableHeader/TableHeader";
 import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
@@ -13,25 +14,55 @@ function POB() {
     { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
   ];
 
-  const TableRow = () => (
+  let currentBill: any = {
+    purchases: [
+      {
+        name: "Rubber",
+        qty: 13.5,
+        billedUnitPrice: 440.0,
+      },
+      {
+        name: "Ottapalu",
+        qty: 2.5,
+        billedUnitPrice: 300.0,
+      },
+    ],
+  };
+
+  const [total, setTotal] = useState(changeTotal());
+
+  function changeTotal() {
+    const newTotal = currentBill.purchases.reduce(
+      (total: number, purchase: any) =>
+        (total += purchase.qty * purchase.billedUnitPrice),
+      0,
+    );
+  }
+
+  const POBTableRow = ({ no, item }: any) => (
     <div className="container-tr">
       <div className="row al" style={{ flexGrow: 0, width: "50px" }}>
-        01
+        {no}
       </div>
       <div className="row al" style={{ flexGrow: 1 }}>
-        Rubber
+        {item.name}
       </div>
       <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-        12.5
+        {item.qty}
       </div>
       <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-        400.00
+        {item.billedUnitPrice}
       </div>
       <div className="row ar" style={{ flexGrow: 0, width: "200px" }}>
-        {400.0 * 12.5}
+        {item.qty * item.billedUnitPrice}
       </div>
     </div>
   );
+
+  const generateTableRows = () =>
+    currentBill.purchases.map((item: any, index: number) => (
+      <POBTableRow key={index} no={index + 1} item={{ ...item }} />
+    ));
 
   return (
     <>
@@ -44,9 +75,7 @@ function POB() {
       </ButtonList>
       <div className="container-table">
         <TableHeader columns={columns} />
-        <TableRow />
-        <TableRow />
-        <TableRow />
+        {generateTableRows()}
       </div>
     </>
   );

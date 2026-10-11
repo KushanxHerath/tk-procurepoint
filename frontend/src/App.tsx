@@ -4,12 +4,27 @@ import POB from "./Pages/POB/POB";
 import DraftBills from "./Pages/DraftBills/DraftBills";
 import Items from "./Pages/Items/Items";
 import Suppliers from "./Pages/Suppliers/Suppliers";
+import { useEffect } from "react";
+import { useItemStore } from "./stores/itemStore";
+import { loginUser } from "./services/authService";
 
 // --- Placeholder Components ---
 const PurchaseHistory = () => <h2>Purchase History</h2>;
 const NotFound = () => <h2>404 - Page Not Found</h2>;
 
 export default function App() {
+  // const fetchItems = useItemStore((state) => state.fetchItems);
+
+  useEffect(() => {
+    loginUser("Jayalal", "MageNamaJayalal");
+
+    axios.get();
+  }, []);
+
+  // useEffect(() => {
+  //   fetchItems();
+  // }, [fetchItems]);
+
   return (
     <Router>
       <Routes>
