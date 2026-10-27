@@ -10,7 +10,7 @@ const counterRouter = require("./routes/counter.router");
 const itemRouter = require("./routes/item.router");
 const transactionRouter = require("./routes/transaction.router");
 const userRouter = require("./routes/user.router");
-const supplierRouter = require("./routes/supplier.router")
+const supplierRouter = require("./routes/supplier.router");
 
 app.use(helmet());
 app.use(cors());
@@ -20,14 +20,23 @@ app.use("/api/counters", counterRouter);
 app.use("/api/items", itemRouter);
 app.use("/api/transactions", transactionRouter);
 app.use("/api/users", userRouter);
-app.use("/api/suppliers", supplierRouter)
-
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB connected successfully"))
-  .catch((err) => console.log("MongoDB connection error:", err));
+app.use("/api/suppliers", supplierRouter);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () =>
-  console.log(`Server initiated succesfully on port ${PORT}`),
-);
+
+async function startServer() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+
+    console.log("MongoDB connected successfully");
+
+    app.listen(PORT, () => {
+      console.log(`Server listening on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
