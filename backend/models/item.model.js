@@ -15,6 +15,7 @@ const itemSchema = new mongoose.Schema(
     unitPrice: {
       type: Number,
       required: [true, "Unit Price of the item is required."],
+      min: [0, "Unit price cannot be negative."],
     },
     formula: {
       type: String,
