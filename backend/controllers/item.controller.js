@@ -9,7 +9,7 @@ async function createSingleItem(req, res) {
   try {
     const newItem = await Item.create(req.body);
 
-    res.status(200).json({
+    res.status(201).json({
       success: true,
       message: "Item created successfully.",
       data: newItem,

@@ -6,7 +6,7 @@ async function createSingleSupplier(req, res) {
   try {
     const newSupplier = await Supplier.create(req.body);
 
-    res.status(200).json({
+    res.status(201).json({
       success: true,
       message: "New Supplier created successfully.",
       data: newSupplier,
@@ -28,7 +28,7 @@ async function getMultipleSuppliersPaginated(req, res) {
       .sort({ name: 1 })
       .skip(skip)
       .limit(limit);
-    
+
     const totalSuppliers = await Supplier.countDocuments();
 
     res.status(200).json({
@@ -56,16 +56,18 @@ async function getSingleSupplierByIdOrName(req, res) {
     const query = {
       $or: [
         // 2. ObjectId එකක් නම් විතරක් _id එකට දාන්න
-        ...(isObjectId ? [{ _id: identifier }] : []), 
+        ...(isObjectId ? [{ _id: identifier }] : []),
         // name එක හැමවෙලේම check කරන්න
-        { name: identifier } 
+        { name: identifier },
       ],
     };
 
     const supplier = await Supplier.findOne(query);
 
     if (!supplier) {
-      return res.status(404).json({ success: false, message: "Supplier not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Supplier not found" });
     }
 
     res.status(200).json({
@@ -105,7 +107,7 @@ async function updateSingleSupplierById(req, res) {
 }
 
 //DELETE
-async function deleteSingleSupplierById(req,res) {
+async function deleteSingleSupplierById(req, res) {
   try {
     const { id } = req.params;
 

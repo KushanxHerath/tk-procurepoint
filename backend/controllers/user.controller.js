@@ -10,11 +10,10 @@ async function loginUser(req, res) {
     const user = await User.findOne({ username });
 
     if (user && (await user.matchPassword(password))) {
-      
       const token = jwt.sign(
-        { id: user._id, role: user.role }, //payload 
+        { id: user._id, role: user.role }, //payload
         process.env.JWT_SECRET, // secret key
-        { expiresIn: '30d' }    // Token validity period
+        { expiresIn: "30d" }, // Token validity period
       );
 
       res.status(200).json({
@@ -25,31 +24,31 @@ async function loginUser(req, res) {
           user: {
             id: user._id,
             username: user.username,
-            role: user.role
-          }
-        }
+            role: user.role,
+          },
+        },
       });
-      
     } else {
-      res.status(401).json({ success: false, message: "Invalid email or password" });
+      res
+        .status(401)
+        .json({ success: false, message: "Invalid email or password" });
     }
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 }
 
-
 async function createSingleUser(req, res, next) {
   try {
     const newUser = await User.create(req.body);
-    res.status(200).json({
+    res.status(201).json({
       success: true,
       message: "User created successfully",
       data: newUser,
     });
   } catch (error) {
     // res.status(500) එකට කලින් next(error) දෙන්න
-    next(error); 
+    next(error);
   }
 }
 

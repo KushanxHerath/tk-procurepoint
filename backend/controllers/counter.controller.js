@@ -10,7 +10,7 @@ async function createSingleCounter(req, res) {
   try {
     const newCounter = await Counter.create(req.body);
 
-    res.status(200).json({
+    res.status(201).json({
       success: true,
       message: "Counter created successfully",
       data: newCounter,
