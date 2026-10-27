@@ -22,14 +22,14 @@ async function createSingleItem(req, res) {
 //READ
 async function getAllItems(req, res) {
   try {
-    const items = Item.find().sort({ updatedAt: -1 });
+    const items = await Item.find().sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
-      message: "Items retrieved succesfully.",
+      message: "Items retrieved successfully",
       data: items,
     });
-  } catch {
+  } catch (error) {
     console.error("getAllItems error:", error);
 
     return res.status(500).json({
