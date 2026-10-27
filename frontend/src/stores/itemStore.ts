@@ -21,7 +21,6 @@ export const useItemStore = create<ItemState>((set, get) => ({
   fetchItems: async () => {
     const { status } = get();
 
-    // Don't fetch again if already loaded or loading
     if (status === "loading" || status === "success") {
       return;
     }
@@ -30,18 +29,17 @@ export const useItemStore = create<ItemState>((set, get) => ({
 
     try {
       const items = await getItems();
+      console.log(items);
 
       set({
-        items,
+        items: items.data,
         status: "success",
+        error: null,
       });
-
-      console.log("Items Loaded");
-      console.log(items);
     } catch (error) {
       set({
         status: "error",
-        error: error instanceof Error ? error.message : "Something went wrong",
+        error: error instanceof Error ? error.message : "Failed to fetch items",
       });
     }
   },

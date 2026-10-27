@@ -1,26 +1,16 @@
 import type { Item } from "../types/types";
+import { httpRequest } from "./api";
 
-const API_URL = "http://localhost:5000/api/items";
+const ENDPOINT = "items";
 
-export async function getItems(): Promise<Item[]> {
-  const token = localStorage.getItem("authToken");
+// export async function getItems(signal?: AbortSignal): Promise<ItemResponse> {
+//   const items = await httpRequest<ItemResponse>({
+//     url: ENDPOINT,
+//     method: "GET",
+//     signal,
+//   });
 
-  if (!token) {
-    throw new Error("Please log in first");
-  }
+//   return items;
+// }
 
-  const response = await fetch(API_URL, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  return data.data as Item[];
-}
+export async function getItems() {}

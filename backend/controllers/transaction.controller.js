@@ -19,15 +19,13 @@ async function createSingleTransaction(req, res) {
       ...req.body,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "New Bill created successfully",
       data: newBill,
     });
   } catch (error) {
-    await session.abortTransaction();
-
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 }
 
@@ -43,7 +41,7 @@ async function getMultipleTransactionsPaginated(req, res) {
       Transaction.countDocuments(),
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Multiple Bills fetched successfully",
       page,
@@ -52,7 +50,7 @@ async function getMultipleTransactionsPaginated(req, res) {
       data: bills,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 }
 
@@ -62,10 +60,10 @@ async function getSingleBillByBillNo(req, res) {
   const bill = await Transaction.findOne({ billNo: billNo });
 
   if (!bill) {
-    res.status(404).json({ success: false, message: "Bill not found" });
+    return res.status(404).json({ success: false, message: "Bill not found" });
   }
 
-  res
+  return res
     .status(200)
     .json({ success: true, message: "Bill fetched successfully", data: bill });
 }
@@ -88,16 +86,18 @@ async function updateSingleBillByBillNo(req, res) {
     );
 
     if (!updatedBill) {
-      res.status(404).json({ success: false, message: "Bill not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Bill not found" });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Bill updated successfully",
       data: updatedBill,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 }
 
@@ -109,16 +109,18 @@ async function deleteSingleBillByBillNo(req, res) {
     const deletedBill = await Transaction.findOneAndDelete({ billNo: billNo });
 
     if (!deletedBill) {
-      res.status(404).json({ success: false, message: "Bill not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Bill not found" });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Bill deleted successfully",
       data: deletedBill,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
   }
 }
 
