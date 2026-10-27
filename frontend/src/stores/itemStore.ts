@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { Item } from "../types/types";
-import { getItems } from "../services/itemService";
+import { getAllItems } from "../services/itemService";
 
 type FetchStatus = "idle" | "loading" | "success" | "error";
 
@@ -11,6 +11,7 @@ interface ItemState {
 
   fetchItems: () => Promise<void>;
   setItems: (items: Item[]) => void;
+  // addItem: (item: Item) => void;
 }
 
 export const useItemStore = create<ItemState>((set, get) => ({
@@ -28,11 +29,11 @@ export const useItemStore = create<ItemState>((set, get) => ({
     set({ status: "loading", error: null });
 
     try {
-      const items = await getItems();
+      const items = (await getAllItems()).data;
       console.log(items);
 
       set({
-        items: items.data,
+        items: items,
         status: "success",
         error: null,
       });
@@ -45,4 +46,6 @@ export const useItemStore = create<ItemState>((set, get) => ({
   },
 
   setItems: (items) => set({ items }),
+
+  // addItem: (item)=>set({items:[...items, item]})
 }));
