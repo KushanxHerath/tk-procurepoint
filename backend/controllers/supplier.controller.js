@@ -20,8 +20,8 @@ async function createSingleSupplier(req, res) {
 //Fetching all/multiple suppliers will solely be in paginated format
 async function getMultipleSuppliersPaginated(req, res) {
   try {
-    const limit = req.query.limit || 15;
-    const page = req.query.page || 1;
+    const limit = parseInt(req.query.limit) || 15;
+    const page = parseInt(req.query.page) || 1;
     const skip = (page - 1) * limit;
 
     const suppliers = await Supplier.find()
