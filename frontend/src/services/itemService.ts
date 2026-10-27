@@ -1,16 +1,16 @@
-import type { Item } from "../types/types";
+import type {
+  MultipleItemSuccessResponse,
+  SingleItemSuccessResponse,
+} from "../types/types";
+
 import { httpRequest } from "./api";
 
-const ENDPOINT = "items";
+export async function getAllItems() {
+  const result = await httpRequest<MultipleItemSuccessResponse>({
+    url: "/items/all",
+    method: "GET",
+  });
 
-// export async function getItems(signal?: AbortSignal): Promise<ItemResponse> {
-//   const items = await httpRequest<ItemResponse>({
-//     url: ENDPOINT,
-//     method: "GET",
-//     signal,
-//   });
-
-//   return items;
-// }
-
-export async function getItems() {}
+  console.log(result);
+  return result;
+}
