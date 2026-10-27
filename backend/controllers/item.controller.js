@@ -20,7 +20,24 @@ async function createSingleItem(req, res) {
 }
 
 //READ
-//Fetching all/multiple Items will solely be in paginated format
+async function getAllItems(req, res) {
+  try {
+    const items = Item.find().sort({ updatedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      message: "Items retrieved succesfully.",
+      data: items,
+    });
+  } catch {
+    console.error("getAllItems error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve items",
+    });
+  }
+}
 async function getMultipleItemsPaginated(req, res) {
   try {
     const limit = parseInt(req.query.limit) || 15;
@@ -117,6 +134,7 @@ async function deleteSingleItemById(req, res) {
 
 module.exports = {
   createSingleItem,
+  getAllItems,
   getMultipleItemsPaginated,
   getSingleItemById,
   updateSingleItembyId,
