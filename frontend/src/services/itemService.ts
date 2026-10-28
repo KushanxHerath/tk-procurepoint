@@ -1,3 +1,4 @@
+import axios from "axios";
 import type {
   Item,
   MultipleItemSuccessResponse,
@@ -12,18 +13,16 @@ export async function createSingleItem(data: Item) {
     const result = await httpRequest<SingleItemSuccessResponse>({
       url: "/items",
       method: "POST",
-      data: {
-        name: "mid rib ඉරටු",
-        type: "Flat-Rate",
-        unitPrice: 200,
-      },
+      data: data,
     });
 
     console.log(result);
 
     return result;
-  } catch (error) {
-    console.error(error);
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error(error.response?.data?.message);
+    }
   }
 }
 
