@@ -4,6 +4,7 @@ const itemSchema = new mongoose.Schema(
   {
     name: {
       type: String,
+      unique: true,
       required: [true, "Name of the item is required."],
       trim: true,
     },
