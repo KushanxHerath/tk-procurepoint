@@ -27,6 +27,24 @@ export async function createSingleItem(data: Item) {
 }
 
 //READ
+export async function getSingleItemById(id: string) {
+  try {
+    const result = await httpRequest<SingleItemSuccessResponse>({
+      url: `/items/${id}`,
+      method: "GET",
+    });
+
+    console.log("Single Item Fetched Successfully.");
+    console.log(result);
+
+    return result;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.error(error.response?.data?.message);
+    }
+  }
+}
+
 export async function getAllItems() {
   const result = await httpRequest<MultipleItemSuccessResponse>({
     url: "/items/all",
@@ -49,3 +67,5 @@ export async function getMultipleItems(page: number = 1, limit: number = 15) {
 
   return result;
 }
+
+//UPDATE

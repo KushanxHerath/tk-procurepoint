@@ -16,8 +16,12 @@ export default function App() {
   const fetchItems = useItemStore((state) => state.fetchItems);
 
   useEffect(() => {
-    loginUser("Jayalal", "MageNamaJayalal");
+    fetchItems();
   }, []);
+
+  // useEffect(() => {
+  //   loginUser("Jayalal", "MageNamaJayalal");
+  // }, []);
 
   return (
     <Router>
