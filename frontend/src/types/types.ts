@@ -1,11 +1,11 @@
 // ITEMS
 export interface Item {
-  _id: string;
+  _id?: string;
   name: string;
   type: string;
   unitPrice: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ApiSuccessResponse<T> {

@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
 import { loginUser } from "./services/authService";
 
-import { getMultipleItems } from "./services/itemService";
+import { getMultipleItems, createSingleItem } from "./services/itemService";
 
 // --- Placeholder Components ---
 const PurchaseHistory = () => <h2>Purchase History</h2>;
@@ -22,7 +22,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    console.log(getMultipleItems());
+    const item = {
+      name: "mid-rib ඉරටු",
+      type: "Flat-Rate",
+      unitPrice: 200,
+    };
+    createSingleItem(item);
   }, []);
 
   useEffect(() => {
