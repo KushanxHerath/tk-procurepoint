@@ -30,18 +30,23 @@ export const useItemStore = create<ItemState>((set, get) => ({
 
     try {
       const items = (await getAllItems()).data;
-      console.log(items);
 
       set({
         items: items,
         status: "success",
         error: null,
       });
+
+      console.log("Items Loaded to Store Successfully!");
     } catch (error) {
       set({
         status: "error",
         error: error instanceof Error ? error.message : "Failed to fetch items",
       });
+
+      console.error(
+        error instanceof Error ? error.message : "Failed to fetch items",
+      );
     }
   },
 
