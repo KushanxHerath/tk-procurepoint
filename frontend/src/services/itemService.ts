@@ -14,3 +14,16 @@ export async function getAllItems() {
   console.log(result);
   return result;
 }
+
+export async function getMultipleItems(page: number = 1, limit: number = 15) {
+  const result = await httpRequest<MultipleItemSuccessResponse>({
+    url: "/items",
+    method: "GET",
+    params: {
+      page: page,
+      limit: limit,
+    },
+  });
+
+  return result;
+}

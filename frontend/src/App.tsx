@@ -8,6 +8,8 @@ import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
 import { loginUser } from "./services/authService";
 
+import { getMultipleItems } from "./services/itemService";
+
 // --- Placeholder Components ---
 const PurchaseHistory = () => <h2>Purchase History</h2>;
 const NotFound = () => <h2>404 - Page Not Found</h2>;
@@ -17,6 +19,10 @@ export default function App() {
 
   useEffect(() => {
     loginUser("Jayalal", "MageNamaJayalal");
+  }, []);
+
+  useEffect(() => {
+    console.log(getMultipleItems());
   }, []);
 
   useEffect(() => {
