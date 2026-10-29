@@ -17,6 +17,13 @@ export interface Supplier {
   updatedAt?: string;
 }
 
+export interface User {
+  _id?: string;
+  name: string;
+  password?: string;
+  role: string;
+}
+
 //API
 export interface ApiSuccessResponse<T> {
   success: true;
@@ -39,3 +46,6 @@ export type SingleItemSuccessResponse = ApiSuccessResponse<Item>;
 
 export type MultipleSupplierSuccessResponse = ApiSuccessResponse<Supplier[]>;
 export type SingleSupplierSuccessResponse = ApiSuccessResponse<Supplier>;
+
+export type MultipleUserSuccessResponse = ApiSuccessResponse<User[]>;
+export type SingleUserSuccessResponse = ApiSuccessResponse<User>;
