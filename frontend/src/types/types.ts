@@ -8,6 +8,16 @@ export interface Item {
   updatedAt?: string;
 }
 
+// SUPPLIERS
+export interface Supplier {
+  _id?: string;
+  name: string;
+  contactNo: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+//API
 export interface ApiSuccessResponse<T> {
   success: true;
   message: string;
@@ -26,3 +36,6 @@ export interface ApiErrorResponse {
 
 export type MultipleItemSuccessResponse = ApiSuccessResponse<Item[]>;
 export type SingleItemSuccessResponse = ApiSuccessResponse<Item>;
+
+export type MultipleSupplierSuccessResponse = ApiSuccessResponse<Supplier[]>;
+export type SingleSupplierSuccessResponse = ApiSuccessResponse<Supplier>;
