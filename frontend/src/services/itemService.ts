@@ -69,3 +69,24 @@ export async function getMultipleItems(page: number = 1, limit: number = 15) {
 }
 
 //UPDATE
+export async function updateSingleItemById(id: string, data: any) {
+  const result = await httpRequest<SingleItemSuccessResponse>({
+    url: `/items/${id}`,
+    method: "PATCH",
+    data: data,
+  });
+
+  console.log("Item Updated Successfully !");
+  console.log(result);
+}
+
+//DELETE
+export async function deleteSingleItemById(id: string) {
+  const result = await httpRequest<SingleItemSuccessResponse>({
+    url: `/items/${id}`,
+    method: "DELETE",
+  });
+
+  console.log("Item Deleted Succesfully !");
+  console.log(result);
+}
