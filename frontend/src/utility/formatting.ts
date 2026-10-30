@@ -1,21 +1,33 @@
 export function formatDate(dateString: string): string {
   const date = new Date(dateString);
 
-  return date
-    .toLocaleString("en-US", {
-      year: "numeric",
-      month: "short",
+  const day = String(
+    new Intl.DateTimeFormat("en-US", {
       day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
       timeZone: "Asia/Colombo",
-    })
-    .replace(",", "")
-    .replace(
-      /(\w{3}) (\d{2})/,
-      (match, month, day) => `${month.toUpperCase()} ${day}`,
-    );
+    }).format(date),
+  );
+
+  const month = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: "Asia/Colombo",
+  })
+    .format(date)
+    .toUpperCase();
+
+  const year = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    timeZone: "Asia/Colombo",
+  }).format(date);
+
+  const time = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Colombo",
+  }).format(date);
+
+  return `${day} ${month} ${year} ${time}`;
 }
 
 export function formatItemCode(number: number): string {
