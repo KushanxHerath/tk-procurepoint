@@ -1,6 +1,7 @@
 // ITEMS
 export interface Item {
   _id?: string;
+  code?: number;
   name: string;
   type: string;
   unitPrice: number;
