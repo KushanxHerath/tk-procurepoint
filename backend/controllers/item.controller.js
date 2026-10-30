@@ -1,28 +1,48 @@
+const Counter = require("../models/counter.model");
 const Item = require("../models/item.model");
 /**
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  */
 
-//CREATE
+// CREATE
 async function createSingleItem(req, res) {
   try {
-    const newItem = await Item.create(req.body);
+    const counter = await Counter.findOneAndUpdate(
+      { name: "ItemCode" },
+      { $inc: { value: 1 } },
+      { new: true },
+    );
 
-    res.status(201).json({
+    if (!counter) {
+      return res.status(500).json({
+        success: false,
+        message: "Item counter not found.",
+      });
+    }
+
+    const newItem = await Item.create({
+      ...req.body,
+      code: counter.value,
+    });
+
+    return res.status(201).json({
       success: true,
       message: "Item created successfully.",
       data: newItem,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 }
 
 //READ
 async function getAllItems(req, res) {
   try {
-    const items = await Item.find().sort({ createdAt: -1 });
+    const items = await Item.find().sort({ updatedAt: -1 });
 
     return res.status(200).json({
       success: true,
