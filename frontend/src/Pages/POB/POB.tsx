@@ -1,5 +1,4 @@
 // import TableHeader from '../../Components/TableHeader/TableHeader'
-import { useState } from "react";
 import { TableHeader } from "../../Components/TableHeader/TableHeader";
 import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
@@ -13,31 +12,6 @@ function POB() {
     { colName: "Billed U.Price", width: "150px", flex: 0, alignment: "ac" },
     { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
   ];
-
-  let currentBill: any = {
-    purchases: [
-      {
-        name: "Rubber",
-        qty: 13.5,
-        billedUnitPrice: 440.0,
-      },
-      {
-        name: "Ottapalu",
-        qty: 2.5,
-        billedUnitPrice: 300.0,
-      },
-    ],
-  };
-
-  const [total, setTotal] = useState(changeTotal());
-
-  function changeTotal() {
-    const newTotal = currentBill.purchases.reduce(
-      (total: number, purchase: any) =>
-        (total += purchase.qty * purchase.billedUnitPrice),
-      0,
-    );
-  }
 
   const POBTableRow = ({ no, item }: any) => (
     <div className="container-tr">
@@ -59,11 +33,6 @@ function POB() {
     </div>
   );
 
-  const generateTableRows = () =>
-    currentBill.purchases.map((item: any, index: number) => (
-      <POBTableRow key={index} no={index + 1} item={{ ...item }} />
-    ));
-
   return (
     <>
       <ButtonList>
@@ -75,7 +44,6 @@ function POB() {
       </ButtonList>
       <div className="container-table">
         <TableHeader columns={columns} />
-        {generateTableRows()}
       </div>
     </>
   );
