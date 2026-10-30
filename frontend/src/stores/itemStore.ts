@@ -9,7 +9,7 @@ interface ItemState {
   status: FetchStatus;
   error: string | null;
 
-  fetchItems: () => Promise<void>;
+  loadItemsToStore: () => Promise<void>;
   setItems: (items: Item[]) => void;
   // addItem: (item: Item) => void;
 }
@@ -19,7 +19,7 @@ export const useItemStore = create<ItemState>((set, get) => ({
   status: "idle",
   error: null,
 
-  fetchItems: async () => {
+  loadItemsToStore: async () => {
     const { status } = get();
 
     if (status === "loading" || status === "success") {
@@ -36,6 +36,8 @@ export const useItemStore = create<ItemState>((set, get) => ({
         status: "success",
         error: null,
       });
+
+      localStorage.setItem("items", JSON.stringify(items));
 
       console.log("Items Loaded to Store Successfully!");
     } catch (error) {
