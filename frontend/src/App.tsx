@@ -7,21 +7,18 @@ import Suppliers from "./Pages/Suppliers/Suppliers";
 import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
 import { loginUser } from "./services/authService";
+import { getAllItems } from "./services/itemService";
 
 // --- Placeholder Components ---
 const PurchaseHistory = () => <h2>Purchase History</h2>;
 const NotFound = () => <h2>404 - Page Not Found</h2>;
 
 export default function App() {
-  const fetchItems = useItemStore((state) => state.fetchItems);
+  const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
 
   useEffect(() => {
-    fetchItems();
+    loadItemsToStore();
   }, []);
-
-  // useEffect(() => {
-  //   loginUser("Jayalal", "MageNamaJayalal");
-  // }, []);
 
   return (
     <Router>

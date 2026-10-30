@@ -51,7 +51,6 @@ export async function getAllItems() {
     method: "GET",
   });
 
-  console.log(result);
   return result;
 }
 

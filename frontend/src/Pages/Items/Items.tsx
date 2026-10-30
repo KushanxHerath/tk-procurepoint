@@ -3,10 +3,13 @@ import {
   type Column,
 } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
+import type { Item } from "../../types/types";
 import "./Items.css";
-import { items } from "../../../data";
+import { formatDate, formatItemCode } from "../../utility/formatting";
+import { useItemStore } from "../../stores/itemStore";
 
 function Items() {
+  const items = useItemStore((state) => state.items);
   const columns: Column[] = [
     { colName: "Code", width: "100px", flex: 0, alignment: "al" },
     { colName: "Item", width: "", flex: 1, alignment: "al" },
@@ -25,7 +28,7 @@ function Items() {
           width: columns[0].width,
         }}
       >
-        {item.code}
+        {formatItemCode(item.code)}
       </div>
       <div
         className={`row ${columns[1].alignment}`}
@@ -61,7 +64,7 @@ function Items() {
           width: columns[4].width,
         }}
       >
-        {item.lastModified}
+        {formatDate(item.updatedAt)}
       </div>
       <div
         className={`row ${columns[5].alignment}`}
@@ -76,7 +79,18 @@ function Items() {
   );
 
   const generateTableRows = () => {
-    return items.map((item, index) => <ItemTableRow key={index} item={item} />);
+    const storedItems = localStorage.getItem("items");
+
+    if (!storedItems) {
+      return null;
+    }
+
+    try {
+      return items.map((item) => <ItemTableRow key={item._id} item={item} />);
+    } catch (error) {
+      console.error("Failed to parse items from localStorage:", error);
+      return null;
+    }
   };
 
   return (
