@@ -46,6 +46,11 @@ button.orng {
   display: flex;
 }
 
+.container-tr div {
+  font-weight: 500;
+  color: rgb(20, 20, 20);
+}
+
 .al {
   justify-content: flex-start;
 }
