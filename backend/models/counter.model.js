@@ -1,15 +1,16 @@
 const mongoose = require("mongoose");
 
-const counterSchema = mongoose.Schema({
+const counterSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
     unique: true,
-    index: true,
+    trim: true,
   },
   value: {
     type: Number,
     default: 0,
+    min: 0,
   },
 });
 
