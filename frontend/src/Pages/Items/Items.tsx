@@ -11,9 +11,11 @@ import {
   formatPrice,
 } from "../../utility/formatting";
 import { useItemStore } from "../../stores/itemStore";
+import RefreshButton from "../../Components/RefreshButton/RefreshButton";
 
 function Items() {
   const items = useItemStore((state) => state.items);
+  const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
   const columns: Column[] = [
     { colName: "Code", width: "100px", flex: 0, alignment: "al" },
     { colName: "Item", width: "", flex: 1, alignment: "al" },
@@ -83,18 +85,12 @@ function Items() {
   );
 
   const generateTableRows = () => {
-    const storedItems = localStorage.getItem("items");
+    return items.map((item) => <ItemTableRow key={item._id} item={item} />);
+  };
 
-    if (!storedItems) {
-      return null;
-    }
-
-    try {
-      return items.map((item) => <ItemTableRow key={item._id} item={item} />);
-    } catch (error) {
-      console.error("Failed to parse items from localStorage:", error);
-      return null;
-    }
+  const refreshItems = () => {
+    console.log("Refreshing Items...");
+    loadItemsToStore(true);
   };
 
   return (
@@ -102,6 +98,7 @@ function Items() {
       <ButtonList>
         <button className="btn orng">+ Add Item</button>
         <div style={{ flexGrow: 1 }}></div>
+        <RefreshButton onClickHandler={refreshItems} />
       </ButtonList>
 
       <div className="container-table">

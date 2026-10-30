@@ -17,7 +17,7 @@ export default function App() {
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
 
   useEffect(() => {
-    loadItemsToStore();
+    loadItemsToStore(); //
   }, []);
 
   return (

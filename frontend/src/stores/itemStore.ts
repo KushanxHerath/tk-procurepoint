@@ -9,7 +9,7 @@ interface ItemState {
   status: FetchStatus;
   error: string | null;
 
-  loadItemsToStore: () => Promise<void>;
+  loadItemsToStore: (forceRefresh?: boolean) => Promise<void>;
   setItems: (items: Item[]) => void;
   // addItem: (item: Item) => void;
 }
@@ -19,10 +19,10 @@ export const useItemStore = create<ItemState>((set, get) => ({
   status: "idle",
   error: null,
 
-  loadItemsToStore: async () => {
+  loadItemsToStore: async (forceRefresh = false) => {
     const { status } = get();
 
-    if (status === "loading" || status === "success") {
+    if (status === "loading" || (status === "success" && !forceRefresh)) {
       return;
     }
 
@@ -32,7 +32,7 @@ export const useItemStore = create<ItemState>((set, get) => ({
       const items = (await getAllItems()).data;
 
       set({
-        items: items,
+        items,
         status: "success",
         error: null,
       });
@@ -51,7 +51,6 @@ export const useItemStore = create<ItemState>((set, get) => ({
       );
     }
   },
-
   setItems: (items) => set({ items }),
 
   // addItem: (item)=>set({items:[...items, item]})
