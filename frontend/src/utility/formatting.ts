@@ -33,3 +33,7 @@ export function formatDate(dateString: string): string {
 export function formatItemCode(number: number): string {
   return String(number).padStart(4, "0");
 }
+
+export function formatPrice(value: number): string {
+  return value.toFixed(2);
+}

@@ -5,7 +5,11 @@ import {
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import type { Item } from "../../types/types";
 import "./Items.css";
-import { formatDate, formatItemCode } from "../../utility/formatting";
+import {
+  formatDate,
+  formatItemCode,
+  formatPrice,
+} from "../../utility/formatting";
 import { useItemStore } from "../../stores/itemStore";
 
 function Items() {
@@ -55,7 +59,7 @@ function Items() {
           width: columns[3].width,
         }}
       >
-        {item.unitPrice}
+        {formatPrice(item.unitPrice)}
       </div>
       <div
         className={`row ${columns[4].alignment}`}
