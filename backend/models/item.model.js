@@ -2,6 +2,11 @@ const mongoose = require("mongoose");
 
 const itemSchema = new mongoose.Schema(
   {
+    code: {
+      type: Number,
+      unique: true,
+      required: [true, "Code of the item is required."],
+    },
     name: {
       type: String,
       unique: true,
