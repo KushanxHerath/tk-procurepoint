@@ -73,7 +73,9 @@ function MainLayout() {
         <div className="div-content">
           <h1 className="h1-page">{document.title}</h1>
           <div className="div-u"></div>
-          <Outlet />
+          <div style={{ position: "relative" }}>
+            <Outlet />
+          </div>
         </div>
       </div>
     </div>
