@@ -16,6 +16,7 @@ import EditButton from "../../Components/EditButton/EditButton";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 import { useState } from "react";
 import EditItemModal from "../../Modals/EditITemModal/EditItemModal";
+import DeleteItemModal from "../../Modals/DeleteItemModal/DeleteItemModal";
 
 function Items() {
   const [editingItem, setEditingItem] = useState<Item | undefined>(undefined);
@@ -33,6 +34,14 @@ function Items() {
     { colName: "Last Modified", width: "250px", flex: 0, alignment: "ac" },
     { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
   ];
+
+  function openDeletingModal(item: Item) {
+    setDeletingItem(item);
+  }
+
+  function closeDeletingItem() {
+    setDeletingItem(undefined);
+  }
 
   function openEditingModal(item: Item) {
     setEditingItem(item);
@@ -97,9 +106,7 @@ function Items() {
         }}
       >
         <EditButton onClickFunction={() => openEditingModal(item)} />
-        <DeleteButton
-          onClickFunction={() => console.log("Deleting : ", item._id)}
-        />
+        <DeleteButton onClickFunction={() => openDeletingModal(item)} />
       </div>
     </div>
   );
@@ -117,6 +124,9 @@ function Items() {
     <>
       {editingItem && (
         <EditItemModal onClose={closeEditingModal} initialItem={editingItem} />
+      )}
+      {deletingItem && (
+        <DeleteItemModal onClose={closeDeletingItem} item={deletingItem} />
       )}
 
       <ButtonList>

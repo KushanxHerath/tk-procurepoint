@@ -63,20 +63,20 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
   }
 
   return (
-    <div className="overlay-edit-modal">
+    <div className="modal overlay edit">
       <div
-        className="container-edit-modal"
+        className="container-modal edit"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-item-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="div-header-edit-modal">
+        <div className="div-header">
           <h3 id="edit-item-title">Edit Item</h3>
           <p>{initialItem.name}</p>
         </div>
 
-        <div className="div-form-edit-modal">
+        <div className="div-form modal">
           <form className="form-edit-item" onSubmit={handleSubmit} noValidate>
             {/* FORM INPUTS SECTION */}
 

@@ -89,4 +89,5 @@ export async function deleteSingleItemById(id: string) {
 
   console.log("Item Deleted Succesfully !");
   console.log(result);
+  return result;
 }
