@@ -1,0 +1,71 @@
+.overlay-edit-modal {
+  height: 100%;
+  width: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+  background: #fd61000e;
+}
+
+.container-edit-modal {
+  background-color: white;
+  border: 2px #fd6100 solid;
+  border-radius: 10px;
+
+  width: 350px;
+}
+
+.div-header-edit-modal {
+  background-color: #fff7e9;
+  border-radius: 10px 10px 0px 0px;
+
+  padding: 20px 0px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.div-form-edit-modal {
+  padding: 20px;
+}
+
+.div-input {
+  width: 100%;
+  margin-bottom: 5px;
+}
+
+.div-input > label {
+  font-weight: 500;
+}
+
+.div-input > input {
+  display: block;
+  width: 100%;
+  flex-grow: 1;
+  padding: 5px 10px;
+}
+
+.div-formgroup.inputs {
+  margin-bottom: 10px;
+}
+
+.div-formgroup.errors {
+  margin-bottom: 20px;
+}
+
+.div-formgroup.errors p {
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 300;
+}
+
+.div-formgroup.actions {
+  display: flex;
+  justify-content: center;
+  column-gap: 20px;
+}
