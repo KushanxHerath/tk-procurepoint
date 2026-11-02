@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./TestPage.css";
-import EditItemModal from "../../Modals/EditItemModal";
+import EditItemModal from "../../Modals/EditITemModal/EditItemModal";
 import type { Item } from "../../types/types";
 import { getSingleItemById } from "../../services/itemService";
 import { useItemStore } from "../../stores/itemStore";

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import "./EditItemModal.css";
-import type { Item, SingleItemSuccessResponse } from "../types/types";
-import { formatPrice } from "../utility/formatting";
-import { updateSingleItemById } from "../services/itemService";
-import { useItemStore } from "../stores/itemStore";
+import type { Item, SingleItemSuccessResponse } from "../../types/types";
+import { formatPrice } from "../../utility/formatting";
+import { updateSingleItemById } from "../../services/itemService";
+import { useItemStore } from "../../stores/itemStore";
 
 interface EditItemModalProps {
   initialItem: Item;
