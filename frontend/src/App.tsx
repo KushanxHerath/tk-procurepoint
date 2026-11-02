@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
 import { loginUser } from "./services/authService";
 import { getAllItems } from "./services/itemService";
+import TestPage from "./Pages/TestPage/TestPage";
 
 // --- Placeholder Components ---
 const PurchaseHistory = () => <h2>Purchase History</h2>;
@@ -29,7 +30,7 @@ export default function App() {
           <Route path="/items" element={<Items />} />
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/purchase-history" element={<PurchaseHistory />} />
-
+          <Route path="/test" element={<TestPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
