@@ -12,6 +12,8 @@ import {
 } from "../../utility/formatting";
 import { useItemStore } from "../../stores/itemStore";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
+import EditButton from "../../Components/EditButton/EditButton";
+import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 
 function Items() {
   const items = useItemStore((state) => state.items);
@@ -79,7 +81,12 @@ function Items() {
           width: columns[5].width,
         }}
       >
-        E / D
+        <EditButton
+          onClickFunction={() => console.log("Editing : ", item._id)}
+        />
+        <DeleteButton
+          onClickFunction={() => console.log("Deleting : ", item._id)}
+        />
       </div>
     </div>
   );
