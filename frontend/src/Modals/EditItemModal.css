@@ -1,13 +1,16 @@
 .overlay-edit-modal {
-  height: 100%;
-  width: 100%;
-
   display: flex;
   justify-content: center;
   align-items: center;
 
   padding: 20px;
-  background: #fd61000e;
+  background: #2c24216b;
+
+  position: absolute;
+  top: 0px;
+  bottom: 0px;
+  left: 0px;
+  right: 0px;
 }
 
 .container-edit-modal {

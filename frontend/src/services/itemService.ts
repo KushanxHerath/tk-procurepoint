@@ -77,6 +77,7 @@ export async function updateSingleItemById(id: string, data: any) {
 
   console.log("Item Updated Successfully !");
   console.log(result);
+  return result;
 }
 
 //DELETE

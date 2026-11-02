@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./EditItemModal.css";
-import type { Item } from "../types/types";
+import type { Item, SingleItemSuccessResponse } from "../types/types";
 import { formatPrice } from "../utility/formatting";
 import { updateSingleItemById } from "../services/itemService";
 import { useItemStore } from "../stores/itemStore";
@@ -49,11 +49,11 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
 
       const response = await updateSingleItemById(initialItem._id, {
         name: item.name,
-        unitPrice: item.unitPrice,
+        unitPrice: Math.round((item.unitPrice + Number.EPSILON) * 100) / 100,
       });
 
-      await loadItemsToStore();
-      console.log(response);
+      await loadItemsToStore(true);
+      console.log(response.data);
       setUpdating(false);
       onClose();
     } catch (err) {

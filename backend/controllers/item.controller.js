@@ -109,7 +109,7 @@ async function updateSingleItembyId(req, res) {
     const { id } = req.params;
 
     const updatedItem = await Item.findByIdAndUpdate(id, req.body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 

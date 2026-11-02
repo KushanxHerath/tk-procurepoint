@@ -14,10 +14,16 @@ import { useItemStore } from "../../stores/itemStore";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
 import EditButton from "../../Components/EditButton/EditButton";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
+import { useState } from "react";
+import EditItemModal from "../../Modals/EditItemModal";
 
 function Items() {
+  const [editingItem, setEditingItem] = useState<Item | undefined>(undefined);
+
   const items = useItemStore((state) => state.items);
+
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
+
   const columns: Column[] = [
     { colName: "Code", width: "100px", flex: 0, alignment: "al" },
     { colName: "Item", width: "", flex: 1, alignment: "al" },
@@ -26,6 +32,14 @@ function Items() {
     { colName: "Last Modified", width: "250px", flex: 0, alignment: "ac" },
     { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
   ];
+
+  function openEditingModal(item: Item) {
+    setEditingItem(item);
+  }
+
+  function closeEditingModal() {
+    setEditingItem(undefined);
+  }
 
   const ItemTableRow = ({ item }: any) => (
     <div className="container-tr">
@@ -81,9 +95,7 @@ function Items() {
           width: columns[5].width,
         }}
       >
-        <EditButton
-          onClickFunction={() => console.log("Editing : ", item._id)}
-        />
+        <EditButton onClickFunction={() => openEditingModal(item)} />
         <DeleteButton
           onClickFunction={() => console.log("Deleting : ", item._id)}
         />
@@ -102,6 +114,9 @@ function Items() {
 
   return (
     <>
+      {editingItem && (
+        <EditItemModal onClose={closeEditingModal} initialItem={editingItem} />
+      )}
       <ButtonList>
         <button className="btn orng">+ Add Item</button>
         <div style={{ flexGrow: 1 }}></div>
