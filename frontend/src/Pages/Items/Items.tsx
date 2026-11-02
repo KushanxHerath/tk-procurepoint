@@ -17,10 +17,12 @@ import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 import { useState } from "react";
 import EditItemModal from "../../Modals/EditITemModal/EditItemModal";
 import DeleteItemModal from "../../Modals/DeleteItemModal/DeleteItemModal";
+import AddItemModal from "../../Modals/AddItemModal/AddItemModal";
 
 function Items() {
   const [editingItem, setEditingItem] = useState<Item | undefined>(undefined);
   const [deletingItem, setDeletingItem] = useState<Item | undefined>(undefined);
+  const [addingItem, setAddingItem] = useState(false);
 
   const items = useItemStore((state) => state.items);
 
@@ -128,9 +130,12 @@ function Items() {
       {deletingItem && (
         <DeleteItemModal onClose={closeDeletingItem} item={deletingItem} />
       )}
+      {addingItem && <AddItemModal onClose={() => setAddingItem(false)} />}
 
       <ButtonList>
-        <button className="btn orng">+ Add Item</button>
+        <button className="btn orng" onClick={() => setAddingItem(true)}>
+          + Add Item
+        </button>
         <div style={{ flexGrow: 1 }}></div>
         <RefreshButton onClickHandler={refreshItems} />
       </ButtonList>
