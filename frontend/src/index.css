@@ -2,78 +2,82 @@
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@100..900&display=swap");
 
 @font-face {
-  font-family: "SinhalaAuto";
-  src: url("https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@100..900&display=swap");
-  unicode-range: U+0D80-0DFF;
+    font-family: "SinhalaAuto";
+    src: url("https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@100..900&display=swap");
+    unicode-range: U+0D80-0DFF;
 }
 
 * {
-  margin: 0;
-  padding: 0;
-  font-family: "Poppins", "Noto Sans Sinhala", sans-serif;
-  font-weight: 300;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Poppins", "Noto Sans Sinhala", sans-serif;
+    font-weight: 300;
+    box-sizing: border-box;
 }
 
 h3 {
-  font-weight: 600;
+    font-weight: 600;
 }
 
 button {
-  cursor: pointer;
+    cursor: pointer;
+}
+
+div.orng {
+    background-color: #fd6100;
 }
 
 .btn {
-  box-sizing: border-box;
-  border-radius: 5px;
-  font-size: 16px;
-  border: none;
-  padding: 5px 10px;
-  font-weight: 500;
+    box-sizing: border-box;
+    border-radius: 5px;
+    font-size: 16px;
+    border: none;
+    padding: 5px 10px;
+    font-weight: 500;
 }
 
 button.bo {
-  color: #8b7d75;
-  background-color: transparent;
-  border: 1px solid #8b7d75;
+    color: #8b7d75;
+    background-color: transparent;
+    border: 1px solid #8b7d75;
 }
 
 button.orng {
-  background-color: #fd6100;
-  border: 1px solid #fd6100;
-  color: white;
+    background-color: #fd6100;
+    border: 1px solid #fd6100;
+    color: white;
 }
 
 button.orng:disabled {
-  background-color: #fdb080;
-  cursor: not-allowed;
-  border: 1px solid #c97c4c;
+    background-color: #fdb080;
+    cursor: not-allowed;
+    border: 1px solid #c97c4c;
 }
 
 .container-table {
-  border: 1px solid #d9d9d9;
-  border-radius: 5px;
-  width: 100%;
-  min-height: 500px;
+    border: 1px solid #d9d9d9;
+    border-radius: 5px;
+    width: 100%;
+    min-height: 500px;
 
-  overflow: hidden;
+    overflow: hidden;
 }
 
 .container-row {
-  display: flex;
+    display: flex;
 }
 
 .container-tr div {
-  font-weight: 500;
-  color: rgb(20, 20, 20);
+    font-weight: 500;
+    color: rgb(20, 20, 20);
 }
 
 .al {
-  justify-content: flex-start;
+    justify-content: flex-start;
 }
 .ac {
-  justify-content: center;
+    justify-content: center;
 }
 .ar {
-  justify-content: flex-end;
+    justify-content: flex-end;
 }

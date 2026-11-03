@@ -1,15 +1,54 @@
-.container-tr{
+.container-tr {
     display: flex;
     padding: 3px 10px;
 }
 
-.row{
+.row {
     display: flex;
     align-items: center;
 }
 
+.container-tr {
+    color: #8b7d75;
+    border-bottom: 1px solid #d9d9d9;
+}
 
-.container-tr{
-    color: #8B7D75;
-    border-bottom: 1px solid #D9D9D9;
+input {
+    padding: 2px;
+}
+
+input.no-step::-webkit-inner-spin-button,
+input.no-step::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.div-add-btn {
+    /* border: 1px black solid; */
+    display: flex;
+    justify-content: center;
+}
+
+.div-add-btn > button {
+    width: 80%;
+    border-bottom-left-radius: 30px;
+    border-bottom-right-radius: 30px;
+}
+
+.div-total {
+    background-color: #8b7d75;
+    height: 40px;
+    /* width: 100%; */
+
+    position: absolute;
+    bottom: 0px;
+    left: 0px;
+    right: 0px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: white;
+    font-weight: 600;
 }
