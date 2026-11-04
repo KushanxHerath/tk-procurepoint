@@ -4,6 +4,8 @@ import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import "./POB.css";
 import BillRow from "./BillRow/BillRow";
+import { useBillStore } from "../../stores/billStore";
+import { useItemStore } from "../../stores/itemStore";
 
 const columns: Column[] = [
     { colName: "No", width: "50px", flex: 0, alignment: "al" },
@@ -15,6 +17,8 @@ const columns: Column[] = [
 ];
 
 function POB() {
+    const billRows = useBillStore((state) => state.billRows);
+    const items = useItemStore((state) => state.items);
     return (
         <>
             <ButtonList>
@@ -27,6 +31,17 @@ function POB() {
 
             <div className="container-table">
                 <TableHeader columns={columns} />
+                {billRows.map((billRow) => (
+                    <BillRow
+                        key={billRow.key}
+                        rowNo={billRow.rowNo}
+                        itemId={billRow.itemId}
+                        itemName={billRow.itemName}
+                        qty={billRow.qty}
+                        billedUPrice={billRow.billedUPrice}
+                        items={items}
+                    />
+                ))}
 
                 <div className="div-add-btn">
                     <button className="btn orng">+ Add Item</button>

@@ -10,8 +10,6 @@ interface BillRowProps {
     qty: number;
     billedUPrice: number;
     items: Item[];
-    onDataChange: (rowNo: number, data: {}) => void;
-    onDeletePressed: (rowNo: number) => void;
 }
 
 function BillRow(props: BillRowProps) {
@@ -20,11 +18,6 @@ function BillRow(props: BillRowProps) {
     function selectItem(e: React.ChangeEvent<HTMLSelectElement>) {
         const id = e.target.value;
         const selected = props.items.find((item) => item._id === id);
-        props.onDataChange(props.rowNo, {
-            itemId: id,
-            billedUPrice: selected?.unitPrice ?? 0,
-            itemName: selected?.name ?? "",
-        });
     }
 
     return (
@@ -53,11 +46,7 @@ function BillRow(props: BillRowProps) {
                     step={0.01}
                     value={props.qty}
                     style={{ width: "100px", textAlign: "center" }}
-                    onChange={(e) =>
-                        props.onDataChange(props.rowNo, {
-                            qty: Number(e.target.value),
-                        })
-                    }
+                    onChange={(e) => console.log("Quantity Changed")}
                 />
             </div>
 
@@ -67,11 +56,7 @@ function BillRow(props: BillRowProps) {
                     type="number"
                     value={props.billedUPrice}
                     style={{ width: "100px", textAlign: "center" }}
-                    onChange={(e) =>
-                        props.onDataChange(props.rowNo, {
-                            billedUPrice: Number(e.target.value),
-                        })
-                    }
+                    onChange={(e) => console.log("Billed U Price Changed")}
                 />
             </div>
 
@@ -81,7 +66,7 @@ function BillRow(props: BillRowProps) {
 
             <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>
                 <DeleteButton
-                    onClickFunction={() => props.onDeletePressed(props.rowNo)}
+                    onClickFunction={() => console.log(props.rowNo)}
                 />
             </div>
         </div>
