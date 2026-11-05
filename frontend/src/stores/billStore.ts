@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import BillRow from "../Pages/POB/BillRow/BillRow";
+import { generateInvoiceId } from "../utility/randomgen";
 
 interface BillRow {
     key: string;
@@ -12,11 +13,14 @@ interface BillRow {
 
 interface BillStore {
     billRows: BillRow[];
-    total: number;
+    billId: string;
+    isDraft: boolean;
     patchBillData: (rowNo: number, patch: {}) => void;
+    changeBillId: () => void;
+    changeIsDraft: (newState: boolean) => void;
     addBillRow: () => void;
     deleteBillRow: (rowno: number) => void;
-    resetBill: () => void;
+    resetToNewBill: () => void;
 }
 
 const initialBillRow = {
@@ -30,14 +34,20 @@ const initialBillRow = {
 
 export const useBillStore = create<BillStore>((set, get) => ({
     billRows: [{ ...initialBillRow }],
-    total: 0.0,
+    billId: generateInvoiceId(),
+    isDraft: false,
     patchBillData: (rowNo, patch) =>
         set((state) => ({
             billRows: state.billRows.map((row) =>
                 row.rowNo === rowNo ? { ...row, ...patch } : row,
             ),
         })),
-
+    changeBillId: () => {
+        set({ billId: generateInvoiceId() });
+    },
+    changeIsDraft: (newState: boolean) => {
+        set({ isDraft: newState });
+    },
     addBillRow: () =>
         set((state) => ({
             billRows: [
@@ -62,7 +72,11 @@ export const useBillStore = create<BillStore>((set, get) => ({
                     rowNo: index + 1,
                 })),
         })),
-    resetBill: () => {
-        set({ billRows: [{ ...initialBillRow }] });
+    resetToNewBill: () => {
+        set({
+            billRows: [{ ...initialBillRow }],
+            billId: generateInvoiceId(),
+            isDraft: false,
+        });
     },
 }));
