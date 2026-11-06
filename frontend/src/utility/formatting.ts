@@ -66,3 +66,13 @@ export function decodeBillDate(billId: string): string {
 
     return `${day} ${monthName} ${year}`;
 }
+
+export function formatPhoneNumber(phone: string): string {
+    const cleanedPhone = phone.replace(/\s/g, "");
+
+    if (!/^0\d{9}$/.test(cleanedPhone)) {
+        return phone;
+    }
+
+    return `${cleanedPhone.slice(0, 3)} ${cleanedPhone.slice(3, 6)} ${cleanedPhone.slice(6)}`;
+}
