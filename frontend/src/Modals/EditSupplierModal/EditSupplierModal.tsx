@@ -1,7 +1,8 @@
 import { useState } from "react";
-import "./EditItemModal.css";
+import "./EditSupplierModal.css";
 import type { Supplier } from "../../types/types";
 import { updateSingleSupplierById } from "../../services/supplierService";
+import { useSupplierStore } from "../../stores/supplierStore";
 
 interface EditSupplierModalProps {
     supplier: Supplier;
@@ -13,7 +14,7 @@ export function isValidPhoneNo(phone: string): boolean {
     return /^0\d{9}$/.test(cleanedPhone);
 }
 
-function EditItemModal({ supplier, onClose }: EditSupplierModalProps) {
+function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
     const [supplierData, setSupplierData] = useState<Supplier>(supplier);
     const [errors, setErrors] = useState<string[]>([]);
     const [updating, setUpdating] = useState(false);
@@ -25,7 +26,7 @@ function EditItemModal({ supplier, onClose }: EditSupplierModalProps) {
             newErrors.push("Name is required.");
         }
 
-        if (isValidPhoneNo(supplierData.contactNo)) {
+        if (!isValidPhoneNo(supplierData.contactNo)) {
             newErrors.push("Enter a valid phone number");
         }
 
@@ -34,9 +35,11 @@ function EditItemModal({ supplier, onClose }: EditSupplierModalProps) {
         return newErrors.length === 0;
     }
 
-    async function handleSubmit() {
+    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         try {
-            if (!validateForm) {
+            e.preventDefault();
+            if (!validateForm()) {
+                console.log("hi");
                 return;
             }
 
@@ -47,8 +50,10 @@ function EditItemModal({ supplier, onClose }: EditSupplierModalProps) {
             );
 
             setUpdating(false);
+            useSupplierStore.getState().syncSuppliers();
             onClose();
         } catch (error) {
+            console.log("ERROR OCCURED");
             setErrors([...errors, "Unknow error occured"]);
             console.error(error);
             setUpdating(false);
@@ -151,4 +156,4 @@ function EditItemModal({ supplier, onClose }: EditSupplierModalProps) {
     );
 }
 
-export default EditItemModal;
+export default EditSupplierModal;

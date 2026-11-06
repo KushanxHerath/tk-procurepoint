@@ -9,6 +9,7 @@ import SupplierRow from "./SupplierRow/SupplierRow";
 import type { Supplier } from "../../types/types";
 import { deleteSingleSupplierById } from "../../services/supplierService";
 import DeleteSupplierModal from "../../Modals/DeleteSupplierModal/DeleteSupplierModal";
+import EditSupplierModal from "../../Modals/EditSupplierModal/EditSupplierModal";
 
 function Suppliers() {
     const [supplierToDelete, setSupplierToDelete] = useState<
@@ -24,7 +25,7 @@ function Suppliers() {
     const columns: Column[] = [
         { colName: "No", width: "50px", flex: 0, alignment: "al" },
         { colName: "Supplier name", width: "", flex: 1, alignment: "al" },
-        { colName: "Contact no.", width: "200px", flex: 0, alignment: "al" },
+        { colName: "Contact no.", width: "150px", flex: 0, alignment: "ar" },
         { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
     ];
 
@@ -52,6 +53,12 @@ function Suppliers() {
                     onClose={() => {
                         setSupplierToDelete(undefined);
                     }}
+                />
+            )}
+            {supplierToEdit && (
+                <EditSupplierModal
+                    supplier={supplierToEdit}
+                    onClose={() => setSupplierToEdit(undefined)}
                 />
             )}
             <ButtonList>
