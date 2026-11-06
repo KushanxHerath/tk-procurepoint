@@ -10,6 +10,8 @@ import type { Supplier } from "../../types/types";
 import { deleteSingleSupplierById } from "../../services/supplierService";
 import DeleteSupplierModal from "../../Modals/DeleteSupplierModal/DeleteSupplierModal";
 import EditSupplierModal from "../../Modals/EditSupplierModal/EditSupplierModal";
+import RefreshButton from "../../Components/RefreshButton/RefreshButton";
+import AddSupplierModal from "../../Modals/AddSupplierModal/AddSupplierModal";
 
 function Suppliers() {
     const [supplierToDelete, setSupplierToDelete] = useState<
@@ -18,6 +20,7 @@ function Suppliers() {
     const [supplierToEdit, setSupplierToEdit] = useState<Supplier | undefined>(
         undefined,
     );
+    const [showAddSupplierModal, setShowSupplierModal] = useState(false);
 
     const suppliers = useSupplierStore((state) => state.suppliers);
     const syncSuppliers = useSupplierStore((state) => state.syncSuppliers);
@@ -61,9 +64,22 @@ function Suppliers() {
                     onClose={() => setSupplierToEdit(undefined)}
                 />
             )}
+            {showAddSupplierModal && (
+                <AddSupplierModal onClose={() => setShowSupplierModal(false)} />
+            )}
             <ButtonList>
-                <button className="btn orng">+ Add Supplier</button>
+                <button
+                    className="btn orng"
+                    onClick={() => setShowSupplierModal(true)}
+                >
+                    + Add Supplier
+                </button>
                 <div style={{ flexGrow: 1 }}></div>
+                <RefreshButton
+                    onClickHandler={() => {
+                        syncSuppliers();
+                    }}
+                />
             </ButtonList>
 
             <div className="container-table">

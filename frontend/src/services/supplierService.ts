@@ -6,7 +6,7 @@ import type {
 import { httpRequest } from "./api";
 
 // CREATE
-export async function createSingleSupplier(data: Supplier) {
+export async function createSingleSupplier(data: Partial<Supplier>) {
     const result = await httpRequest<SingleSupplierSuccessResponse>({
         url: "/suppliers",
         method: "POST",
