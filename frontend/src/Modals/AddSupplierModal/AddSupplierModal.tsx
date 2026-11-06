@@ -51,7 +51,7 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
             const result = await createSingleSupplier(supplierData);
 
             setAdding(false);
-            useSupplierStore.getState().syncSuppliers();
+            await useSupplierStore.getState().syncSuppliers();
             onClose();
         } catch (error) {
             console.log("ERROR OCCURED");

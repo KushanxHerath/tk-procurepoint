@@ -50,7 +50,7 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
             );
 
             setUpdating(false);
-            useSupplierStore.getState().syncSuppliers();
+            await useSupplierStore.getState().syncSuppliers();
             onClose();
         } catch (error) {
             console.log("ERROR OCCURED");

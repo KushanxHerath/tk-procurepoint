@@ -76,8 +76,8 @@ function Suppliers() {
                 </button>
                 <div style={{ flexGrow: 1 }}></div>
                 <RefreshButton
-                    onClickHandler={() => {
-                        syncSuppliers();
+                    onClickHandler={async () => {
+                        await syncSuppliers();
                     }}
                 />
             </ButtonList>
