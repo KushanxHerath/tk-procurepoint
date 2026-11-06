@@ -12,9 +12,8 @@ interface BillRow {
 interface DraftBill {
     billId: string;
     billRows: BillRow[];
+    isDraft: boolean;
 }
-
-export const localDraftBills = localStorage.getItem("localDraftBills");
 
 export function addDraftBill(newDraftBill: DraftBill) {
     // Current LocalDraftBills
@@ -46,4 +45,24 @@ export function addDraftBill(newDraftBill: DraftBill) {
             JSON.stringify(localDraftBills),
         );
     }
+}
+
+export function getAllDraftBills(): DraftBill[] {
+    const localDrafBills = JSON.parse(
+        localStorage.getItem("localDraftBills") || "[]",
+    );
+
+    return localDrafBills;
+}
+
+export function deleteDraftBill(billId: string) {
+    const currentDraftBills: DraftBill[] = JSON.parse(
+        localStorage.getItem("localDraftBills") || "[]",
+    );
+
+    const newDraftBills = currentDraftBills.filter(
+        (draftBill) => draftBill.billId !== billId,
+    );
+
+    localStorage.setItem("localDraftBills", JSON.stringify(newDraftBills));
 }

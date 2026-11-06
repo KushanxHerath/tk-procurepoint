@@ -1,41 +1,37 @@
-import React, { useEffect, useState } from "react";
+import { useRef } from "react";
 import "./TestPage.css";
-import EditItemModal from "../../Modals/EditITemModal/EditItemModal";
-import type { Item } from "../../types/types";
-import { getSingleItemById } from "../../services/itemService";
-import { useItemStore } from "../../stores/itemStore";
+import { deleteDraftBill } from "../../stores/draftBills";
+import { useBillStore } from "../../stores/billStore";
+import { useNavigate } from "react-router-dom";
 
 function TestPage() {
-  // const [mockItem, setMockItem] = useState<Item | null>(null);
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
+    const billIdRef = useRef<HTMLInputElement>(null);
+    const loadNewBill = useBillStore((state) => state.loadNewBill);
 
-  const items = useItemStore((state) => state.items);
-  console.log("Here are our items : ", items);
-  const mockItem = items.find(
-    (item) => item._id === "6ae4b2dd94c0d0f189beae97",
-  );
+    const navigate = useNavigate();
 
-  function openModal() {
-    if (mockItem) {
-      setEditingItem(mockItem);
+    function loadDraftBill() {
+        loadNewBill(
+            JSON.parse(localStorage.getItem("localDraftBills") || "[]").find(
+                (bill: any) => bill.billId === billIdRef.current?.value,
+            ),
+        );
+        navigate("/");
     }
-  }
 
-  function closeModal() {
-    setEditingItem(null);
-  }
-
-  return (
-    <div style={{ height: "600px" }}>
-      <button onClick={openModal} disabled={!mockItem}>
-        Open Modal
-      </button>
-
-      {editingItem && (
-        <EditItemModal onClose={closeModal} initialItem={editingItem} />
-      )}
-    </div>
-  );
+    return (
+        <div style={{ height: "600px" }}>
+            <input type="text" ref={billIdRef} />
+            <button
+                onClick={() => {
+                    deleteDraftBill(billIdRef?.current?.value ?? "");
+                }}
+            >
+                Delete Draft Bill
+            </button>
+            <button onClick={loadDraftBill}>Load Draft Bill</button>
+        </div>
+    );
 }
 
 export default TestPage;

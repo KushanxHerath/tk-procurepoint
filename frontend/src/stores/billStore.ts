@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import BillRow from "../Pages/POB/BillRow/BillRow";
 import { generateInvoiceId } from "../utility/randomgen";
+import type { Bill } from "../types/billTypes";
 
 interface BillRow {
     key: string;
@@ -21,6 +22,7 @@ interface BillStore {
     addBillRow: () => void;
     deleteBillRow: (rowno: number) => void;
     resetToNewBill: () => void;
+    loadNewBill: (newBill: Bill) => void;
 }
 
 const initialBillRow = {
@@ -48,7 +50,7 @@ export const useBillStore = create<BillStore>((set, get) => ({
     changeIsDraft: (newState: boolean) => {
         set({ isDraft: newState });
     },
-    addBillRow: () =>
+    addBillRow: () => {
         set((state) => ({
             billRows: [
                 ...state.billRows,
@@ -61,7 +63,16 @@ export const useBillStore = create<BillStore>((set, get) => ({
                     billedUPrice: 0.0,
                 },
             ],
-        })),
+        }));
+    },
+
+    loadNewBill: (newBill: Bill) => {
+        set((state) => ({
+            billId: newBill.billId,
+            isDraft: true,
+            billRows: newBill.billRows,
+        }));
+    },
 
     deleteBillRow: (rowNo) =>
         set((state) => ({
