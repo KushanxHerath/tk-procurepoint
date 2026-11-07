@@ -40,7 +40,7 @@ const billSchema = new mongoose.Schema(
             trim: true,
         },
 
-        supplierId: {
+        supplier_id: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Supplier",
             required: true,
