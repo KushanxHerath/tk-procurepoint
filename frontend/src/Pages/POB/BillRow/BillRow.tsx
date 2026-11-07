@@ -1,31 +1,36 @@
-import React from "react";
+import React, { useEffect } from "react";
 import "./BillRow.css";
 import type { Item } from "../../../types/types";
 import DeleteButton from "../../../Components/DeleteButton/DeleteButton";
+import { items } from "../../../../data";
+import { formatPrice } from "../../../utility/formatting";
 
 interface BillRowProps {
     rowNo: number;
     itemId: string;
-    itemName: string;
     qty: number;
     billedUPrice: number;
     items: Item[];
-    onDataChange: (rowNo: number, data: {}) => void;
-    onDeletePressed: (rowNo: number) => void;
+    onChangeData: (rowNo: number, patch: {}) => void;
+    onDeletePressed: (rowNo: number, itemName: string) => void;
 }
 
-function BillRow(props: BillRowProps) {
+const BillRow = React.memo(function BillRow(props: BillRowProps) {
+    const { rowNo } = props;
     const total = props.billedUPrice * props.qty;
+    const itemName =
+        props.items.find((item) => item._id === props.itemId)?.name ?? "";
 
-    function selectItem(e: React.ChangeEvent<HTMLSelectElement>) {
-        const id = e.target.value;
-        const selected = props.items.find((item) => item._id === id);
-        props.onDataChange(props.rowNo, {
-            itemId: id,
-            billedUPrice: selected?.unitPrice ?? 0,
-            itemName: selected?.name ?? "",
+    const onSelectItem = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        props.onChangeData(rowNo, {
+            itemId: e.target.value,
+            itemName: props.items.find((item) => item._id === e.target.value)
+                ?.name,
+            billedUPrice: props.items.find(
+                (item) => item._id === e.target.value,
+            )?.unitPrice,
         });
-    }
+    };
 
     return (
         <div className="container-tr">
@@ -34,7 +39,7 @@ function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row al" style={{ flexGrow: 1 }}>
-                <select value={props.itemId ?? ""} onChange={selectItem}>
+                <select value={props.itemId ?? ""} onChange={onSelectItem}>
                     <option value="" disabled hidden>
                         --Select Item--
                     </option>
@@ -54,9 +59,7 @@ function BillRow(props: BillRowProps) {
                     value={props.qty}
                     style={{ width: "100px", textAlign: "center" }}
                     onChange={(e) =>
-                        props.onDataChange(props.rowNo, {
-                            qty: Number(e.target.value),
-                        })
+                        props.onChangeData(rowNo, { qty: e.target.value })
                     }
                 />
             </div>
@@ -67,25 +70,27 @@ function BillRow(props: BillRowProps) {
                     type="number"
                     value={props.billedUPrice}
                     style={{ width: "100px", textAlign: "center" }}
+                    disabled={props.itemId ? false : true}
                     onChange={(e) =>
-                        props.onDataChange(props.rowNo, {
-                            billedUPrice: Number(e.target.value),
+                        props.onChangeData(rowNo, {
+                            billedUPrice: e.target.value,
                         })
                     }
                 />
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "200px" }}>
-                {total}
+                {formatPrice(total)}
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>
                 <DeleteButton
-                    onClickFunction={() => props.onDeletePressed(props.rowNo)}
+                    onClickFunction={() =>
+                        props.onDeletePressed(rowNo, itemName)
+                    }
                 />
             </div>
         </div>
     );
-}
-
+});
 export default BillRow;

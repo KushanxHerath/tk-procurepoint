@@ -3,20 +3,14 @@ import { TableHeader } from "../../Components/TableHeader/TableHeader";
 import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import "./POB.css";
-import type { Item } from "../../types/types";
-import { useItemStore } from "../../stores/itemStore";
 import BillRow from "./BillRow/BillRow";
+import { useBillStore } from "../../stores/billStore";
+import { useItemStore } from "../../stores/itemStore";
 import DeleteBillingRowModal from "../../Modals/DeleteBillingRowModal/DeleteBillingRowModal";
 import { formatPrice } from "../../utility/formatting";
-
-interface BillRow {
-    rowNo: number;
-    itemId: string;
-    itemName: string;
-    qty: number;
-    billedUPrice: number;
-    items?: Item[];
-}
+import { generateInvoiceId } from "../../utility/randomgen";
+import { addDraftBill } from "../../stores/draftBills";
+import { useSupplierStore } from "../../stores/supplierStore";
 
 const columns: Column[] = [
     { colName: "No", width: "50px", flex: 0, alignment: "al" },
@@ -27,115 +21,143 @@ const columns: Column[] = [
     { colName: "Delete", width: "100px", flex: 0, alignment: "ar" },
 ];
 
-const POBTableRow = React.memo(BillRow);
-
 function POB() {
-    const [billRows, setBillRows] = useState<BillRow[]>([
-        { rowNo: 1, itemId: "", itemName: "", qty: 1, billedUPrice: 0 },
-    ]);
+    const [deleteModal, setDeleteModal] = useState<any>(undefined);
 
-    const [showDeleteRowModal, setShowDeleteRowModal] = useState<null | number>(
-        null,
-    );
+    const suppliers = useSupplierStore((state) => state.suppliers);
 
+    const billRows = useBillStore((state) => state.billRows);
+    const billId = useBillStore((state) => state.billId);
+    const supplierId = useBillStore((state) => state.supplierId);
+    const changeSupplierId = useBillStore((state) => state.changeSupplierId);
+    const isDraft = useBillStore((state) => state.isDraft);
+    const patchBillData = useBillStore((state) => state.patchBillData);
+    const changeBillId = useBillStore((state) => state.changeBillId);
+    const changeIsDraft = useBillStore((state) => state.changeIsDraft);
+    const addBillRow = useBillStore((state) => state.addBillRow);
+    const deleteBillRow = useBillStore((state) => state.deleteBillRow);
+    const resetToNewBill = useBillStore((state) => state.resetToNewBill);
     const items = useItemStore((state) => state.items);
 
-    const total = billRows.reduce(
-        (sum, row) => sum + row.qty * row.billedUPrice,
-        0,
-    );
-
-    // ✅ stable reference — React.memo වැඩ කරන්න
-    const changeBillRowData = useCallback(
-        (rowNo: number, patch: Partial<BillRow>) => {
-            setBillRows((prev) =>
-                prev.map((row) =>
-                    row.rowNo === rowNo ? { ...row, ...patch } : row,
-                ),
-            );
+    const changeData = useCallback(
+        (rowNo: number, patch: {}) => {
+            console.log("Changing data on row : ", rowNo, patch);
+            patchBillData(rowNo, patch);
         },
-        [],
+        [patchBillData],
     );
 
-    function addRow() {
-        setBillRows((prev) => {
-            const nextRowNo = prev.length
-                ? Math.max(...prev.map((r) => r.rowNo)) + 1
-                : 1;
-            return [
-                ...prev,
-                {
-                    rowNo: nextRowNo,
-                    itemId: "",
-                    itemName: "",
-                    qty: 1,
-                    billedUPrice: 0,
-                },
-            ];
-        });
-    }
-    const deleteRow = useCallback((rowNo: number) => {
-        setBillRows((prev) => {
-            const filtered = prev.filter((row) => row.rowNo !== rowNo);
+    const deleteRow = useCallback(
+        (rowNo: number) => {
+            deleteBillRow(rowNo);
+            setDeleteModal(undefined);
+        },
+        [deleteBillRow],
+    );
 
-            return filtered.map((row, index) => ({
-                ...row,
-                rowNo: index + 1,
-            }));
-        });
-
-        setShowDeleteRowModal(null);
+    const onDeletePressed = useCallback((rowNo: number, itemName: string) => {
+        setDeleteModal({ no: rowNo, itemName });
     }, []);
+
+    function addBillToDraft() {
+        const bill = {
+            billId,
+            billRows,
+            supplierId,
+            isDraft: true,
+        };
+
+        changeIsDraft(true);
+        addDraftBill(bill);
+    }
 
     return (
         <>
-            {showDeleteRowModal && (
+            {deleteModal && (
                 <DeleteBillingRowModal
-                    rowNo={showDeleteRowModal}
-                    itemName={
-                        billRows.find((row) => row.rowNo == showDeleteRowModal)
-                            ?.itemName
-                    }
-                    onClose={() => setShowDeleteRowModal(null)}
+                    rowNo={deleteModal.no}
+                    itemName={deleteModal.itemName}
+                    onClose={() => setDeleteModal(undefined)}
                     onDelete={deleteRow}
                 />
             )}
             <ButtonList>
-                <button className="btn orng" onClick={addRow}>
-                    + Add Item
-                </button>
+                <div
+                    style={{
+                        fontWeight: "500",
+                        fontSize: "18px",
+                    }}
+                >
+                    <span style={{ fontSize: "24px", fontWeight: "600" }}>
+                        Invoice ID:
+                    </span>{" "}
+                    {billId ?? ""}
+                    <div
+                        style={{ width: "20px", display: "inline-block" }}
+                    ></div>
+                    <span style={{ fontSize: "24px", fontWeight: "600" }}>
+                        Supplier:
+                    </span>
+                    <select
+                        value={supplierId}
+                        style={{
+                            marginLeft: "5px",
+                            padding: "3px",
+                            paddingBottom: "3px",
+                            marginTop: "-10px",
+                        }}
+                        onChange={(e) => {
+                            changeSupplierId(e.target.value);
+                        }}
+                    >
+                        <option value={"6aed834a6ab8f052b5c65112"} hidden>
+                            Unknown
+                        </option>
+                        {suppliers.map((supplier) => (
+                            <option key={supplier._id} value={supplier._id}>
+                                {supplier.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
                 <div style={{ flexGrow: 1 }}></div>
-                <button className="btn bo">Save as Draft</button>
-                <button className="btn bo">Create New Bill</button>
+                <button className="btn bo" onClick={addBillToDraft}>
+                    {isDraft ? "Update Draft Bill" : "Save as Draft"}
+                </button>
+                <button className="btn bo" onClick={resetToNewBill}>
+                    Create New Bill
+                </button>
                 <button className="btn orng lft">Save & Print</button>
             </ButtonList>
 
             <div className="container-table">
                 <TableHeader columns={columns} />
-
-                {billRows.map((rowData) => (
-                    <POBTableRow
-                        key={rowData.rowNo}
-                        rowNo={rowData.rowNo}
-                        itemId={rowData.itemId}
-                        itemName={rowData.itemName}
-                        qty={rowData.qty}
-                        billedUPrice={rowData.billedUPrice}
+                {billRows.map((billRow) => (
+                    <BillRow
+                        key={billRow.key}
+                        rowNo={billRow.rowNo}
+                        itemId={billRow.itemId}
+                        // itemName={billRow.itemName}
+                        qty={billRow.qty}
+                        billedUPrice={billRow.billedUPrice}
                         items={items}
-                        onDataChange={changeBillRowData}
-                        onDeletePressed={(rowNo: number) => {
-                            setShowDeleteRowModal(rowNo);
-                        }}
+                        onChangeData={changeData}
+                        onDeletePressed={onDeletePressed}
                     />
                 ))}
 
                 <div className="div-add-btn">
-                    <button className="btn orng" onClick={addRow}>
+                    <button className="btn orng" onClick={addBillRow}>
                         + Add Item
                     </button>
                 </div>
                 <div className="div-total orng">
-                    GRAND TOTAL : {formatPrice(total)}
+                    GRAND TOTAL :{" "}
+                    {formatPrice(
+                        billRows.reduce((sum, row) => {
+                            return sum + row.billedUPrice * row.qty;
+                        }, 0),
+                    )}
                 </div>
             </div>
         </>
