@@ -1,0 +1,73 @@
+const mongoose = require("mongoose");
+
+// Bill Row Schema
+const billRowSchema = new mongoose.Schema(
+    {
+        item_id: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Item",
+            required: true,
+        },
+
+        itemName: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+
+        qty: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+
+        billedUPrice: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+    },
+    { _id: false },
+);
+
+// Bill Schema
+const billSchema = new mongoose.Schema(
+    {
+        billId: {
+            type: String,
+            required: true,
+            unique: true,
+            trim: true,
+        },
+
+        supplier_id: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Supplier",
+            required: true,
+        },
+
+        supplierName: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+
+        billRows: {
+            type: [billRowSchema],
+            required: true,
+            validate: {
+                validator: function (rows) {
+                    return rows.length > 0;
+                },
+                message: "A bill must contain at least one bill row.",
+            },
+        },
+    },
+    {
+        timestamps: true,
+    },
+);
+
+const Bill = mongoose.model("Bill", billSchema);
+
+module.exports = Bill;
