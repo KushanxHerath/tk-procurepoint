@@ -28,7 +28,7 @@ async function readMultipleBillsPaginated(req, res) {
         const skip = (page - 1) * limit;
 
         const [bills, billsCount] = await Promise.all([
-            Bill.find().skip(skip).limit(limit),
+            Bill.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
             Bill.countDocuments(),
         ]);
 
