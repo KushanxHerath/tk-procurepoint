@@ -18,11 +18,14 @@ interface BillRowProps {
 const BillRow = React.memo(function BillRow(props: BillRowProps) {
     const { rowNo } = props;
     const total = props.billedUPrice * props.qty;
-    const itemName = items.find((item) => item._id === props.itemId) ?? "";
+    const itemName =
+        props.items.find((item) => item._id === props.itemId)?.name ?? "";
 
     const onSelectItem = (e: React.ChangeEvent<HTMLSelectElement>) => {
         props.onChangeData(rowNo, {
             itemId: e.target.value,
+            itemName: props.items.find((item) => item._id === e.target.value)
+                ?.name,
             billedUPrice: props.items.find(
                 (item) => item._id === e.target.value,
             )?.unitPrice,

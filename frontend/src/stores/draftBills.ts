@@ -12,6 +12,7 @@ interface BillRow {
 interface DraftBill {
     billId: string;
     billRows: BillRow[];
+    supplierId: string;
     isDraft: boolean;
 }
 

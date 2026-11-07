@@ -15,6 +15,7 @@ interface BillRow {
 interface BillStore {
     billRows: BillRow[];
     billId: string;
+    supplierId: string;
     isDraft: boolean;
     patchBillData: (rowNo: number, patch: {}) => void;
     changeBillId: () => void;
@@ -23,6 +24,7 @@ interface BillStore {
     deleteBillRow: (rowno: number) => void;
     resetToNewBill: () => void;
     loadNewBill: (newBill: Bill) => void;
+    changeSupplierId: (supplierId: string) => void;
 }
 
 const initialBillRow = {
@@ -37,6 +39,7 @@ const initialBillRow = {
 export const useBillStore = create<BillStore>((set, get) => ({
     billRows: [{ ...initialBillRow }],
     billId: generateInvoiceId(),
+    supplierId: "6aed834a6ab8f052b5c65112",
     isDraft: false,
     patchBillData: (rowNo, patch) =>
         set((state) => ({
@@ -71,6 +74,7 @@ export const useBillStore = create<BillStore>((set, get) => ({
             billId: newBill.billId,
             isDraft: true,
             billRows: newBill.billRows,
+            supplierId: newBill.supplierId,
         }));
     },
 
@@ -87,7 +91,11 @@ export const useBillStore = create<BillStore>((set, get) => ({
         set({
             billRows: [{ ...initialBillRow }],
             billId: generateInvoiceId(),
+            supplierId: "6aed834a6ab8f052b5c65112",
             isDraft: false,
         });
+    },
+    changeSupplierId: (supplierId: string) => {
+        set({ supplierId });
     },
 }));

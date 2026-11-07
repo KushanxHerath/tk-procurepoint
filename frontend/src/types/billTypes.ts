@@ -10,5 +10,6 @@ interface BillRow {
 export interface Bill {
     billId: string;
     billRows: BillRow[];
+    supplierId: string;
     isDraft: boolean;
 }

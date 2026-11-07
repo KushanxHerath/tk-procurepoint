@@ -10,6 +10,7 @@ import DeleteBillingRowModal from "../../Modals/DeleteBillingRowModal/DeleteBill
 import { formatPrice } from "../../utility/formatting";
 import { generateInvoiceId } from "../../utility/randomgen";
 import { addDraftBill } from "../../stores/draftBills";
+import { useSupplierStore } from "../../stores/supplierStore";
 
 const columns: Column[] = [
     { colName: "No", width: "50px", flex: 0, alignment: "al" },
@@ -23,8 +24,12 @@ const columns: Column[] = [
 function POB() {
     const [deleteModal, setDeleteModal] = useState<any>(undefined);
 
+    const suppliers = useSupplierStore((state) => state.suppliers);
+
     const billRows = useBillStore((state) => state.billRows);
     const billId = useBillStore((state) => state.billId);
+    const supplierId = useBillStore((state) => state.supplierId);
+    const changeSupplierId = useBillStore((state) => state.changeSupplierId);
     const isDraft = useBillStore((state) => state.isDraft);
     const patchBillData = useBillStore((state) => state.patchBillData);
     const changeBillId = useBillStore((state) => state.changeBillId);
@@ -58,6 +63,7 @@ function POB() {
         const bill = {
             billId,
             billRows,
+            supplierId,
             isDraft: true,
         };
 
@@ -78,7 +84,6 @@ function POB() {
             <ButtonList>
                 <div
                     style={{
-                        alignContent: "center",
                         fontWeight: "500",
                         fontSize: "18px",
                     }}
@@ -87,6 +92,33 @@ function POB() {
                         Invoice ID:
                     </span>{" "}
                     {billId ?? ""}
+                    <div
+                        style={{ width: "20px", display: "inline-block" }}
+                    ></div>
+                    <span style={{ fontSize: "24px", fontWeight: "600" }}>
+                        Supplier:
+                    </span>
+                    <select
+                        value={supplierId}
+                        style={{
+                            marginLeft: "5px",
+                            padding: "3px",
+                            paddingBottom: "3px",
+                            marginTop: "-10px",
+                        }}
+                        onChange={(e) => {
+                            changeSupplierId(e.target.value);
+                        }}
+                    >
+                        <option value={"6aed834a6ab8f052b5c65112"} hidden>
+                            Unknown
+                        </option>
+                        {suppliers.map((supplier) => (
+                            <option key={supplier._id} value={supplier._id}>
+                                {supplier.name}
+                            </option>
+                        ))}
+                    </select>
                 </div>
                 <div style={{ flexGrow: 1 }}></div>
                 <button className="btn bo" onClick={addBillToDraft}>
