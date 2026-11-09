@@ -1,15 +1,37 @@
-interface BillRow {
-    key: string;
-    rowNo: number;
-    itemId: string;
+export interface BillRowToCreate {
+    key?: string;
+    item_id: string;
     itemName: string;
     qty: number;
     billedUPrice: number;
 }
 
-export interface Bill {
+export interface BillToCreate {
     billId: string;
-    billRows: BillRow[];
-    supplierId: string;
-    isDraft: boolean;
+    supplier_id: string;
+    supplierName: string;
+    billRows: BillRowToCreate[];
+}
+
+interface BillResponse {
+    _id: string;
+    billId: string;
+    supplier_id: string;
+    supplierName: string;
+    billRows: BillRowToCreate[];
+    createdAt: string;
+    updatedAt: string;
+    __v: number;
+}
+
+export interface SingleBillSuccessResponse {
+    success: boolean;
+    message: string;
+    data: BillResponse;
+}
+
+export interface MultipleBillSuccessResponse {
+    success: boolean;
+    message: string;
+    data: BillResponse[];
 }

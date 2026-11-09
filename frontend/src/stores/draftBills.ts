@@ -1,24 +1,9 @@
 import DraftBills from "../Pages/DraftBills/DraftBills";
+import type { BillToCreate } from "../types/billTypes";
 
-interface BillRow {
-    key: string;
-    rowNo: number;
-    itemId: string;
-    itemName: string;
-    qty: number;
-    billedUPrice: number;
-}
-
-interface DraftBill {
-    billId: string;
-    billRows: BillRow[];
-    supplierId: string;
-    isDraft: boolean;
-}
-
-export function addDraftBill(newDraftBill: DraftBill) {
+export function addDraftBill(newDraftBill: BillToCreate) {
     // Current LocalDraftBills
-    const localDraftBills: DraftBill[] = JSON.parse(
+    const localDraftBills: BillToCreate[] = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
 
@@ -48,7 +33,7 @@ export function addDraftBill(newDraftBill: DraftBill) {
     }
 }
 
-export function getAllDraftBills(): DraftBill[] {
+export function getAllDraftBills(): BillToCreate[] {
     const localDrafBills = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
@@ -57,7 +42,7 @@ export function getAllDraftBills(): DraftBill[] {
 }
 
 export function deleteDraftBill(billId: string) {
-    const currentDraftBills: DraftBill[] = JSON.parse(
+    const currentDraftBills: BillToCreate[] = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
 

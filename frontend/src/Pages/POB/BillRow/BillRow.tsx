@@ -4,10 +4,11 @@ import type { Item } from "../../../types/types";
 import DeleteButton from "../../../Components/DeleteButton/DeleteButton";
 import { items } from "../../../../data";
 import { formatPrice } from "../../../utility/formatting";
+import { useBillStore } from "../../../stores/billStore";
 
 interface BillRowProps {
     rowNo: number;
-    itemId: string;
+    item_id: string;
     qty: number;
     billedUPrice: number;
     items: Item[];
@@ -19,18 +20,67 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
     const { rowNo } = props;
     const total = props.billedUPrice * props.qty;
     const itemName =
-        props.items.find((item) => item._id === props.itemId)?.name ?? "";
+        props.items.find((item) => item._id === props.item_id)?.name ?? "";
 
-    const onSelectItem = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        props.onChangeData(rowNo, {
-            itemId: e.target.value,
-            itemName: props.items.find((item) => item._id === e.target.value)
-                ?.name,
-            billedUPrice: props.items.find(
-                (item) => item._id === e.target.value,
-            )?.unitPrice,
-        });
-    };
+    function onSelectItem(e: React.ChangeEvent<HTMLSelectElement>) {
+        useBillStore.setState((state) => ({
+            bill: {
+                ...state.bill,
+                billRows: state.bill.billRows.map((billRow, index) =>
+                    index === rowNo - 1
+                        ? {
+                              ...billRow,
+                              billedUPrice:
+                                  props.items.find(
+                                      (item) => item._id === e.target.value,
+                                  )?.unitPrice ?? 0.0,
+                              item_id: e.target.value,
+                              itemName:
+                                  props.items.find(
+                                      (item) => item._id === e.target.value,
+                                  )?.name ?? "",
+                          }
+                        : billRow,
+                ),
+            },
+        }));
+    }
+    function changeUnitPrice(e: React.ChangeEvent<HTMLInputElement>) {
+        const value = Number(e.target.value);
+
+        useBillStore.setState((state) => ({
+            bill: {
+                ...state.bill,
+                billRows: state.bill.billRows.map((billRow, index) =>
+                    index === rowNo - 1
+                        ? { ...billRow, billedUPrice: value }
+                        : billRow,
+                ),
+            },
+        }));
+    }
+    function changeQty(e: React.ChangeEvent<HTMLInputElement>, rowNo: number) {
+        const value = Number(e.target.value);
+
+        useBillStore.setState((state) => ({
+            bill: {
+                ...state.bill,
+                billRows: state.bill.billRows.map((billRow, index) =>
+                    index === rowNo - 1 ? { ...billRow, qty: value } : billRow,
+                ),
+            },
+        }));
+    }
+    function deleteRow() {
+        useBillStore.setState((state) => ({
+            bill: {
+                ...state.bill,
+                billRows: state.bill.billRows.filter(
+                    (billRow, index) => index !== rowNo - 1,
+                ),
+            },
+        }));
+    }
 
     return (
         <div className="container-tr">
@@ -39,7 +89,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row al" style={{ flexGrow: 1 }}>
-                <select value={props.itemId ?? ""} onChange={onSelectItem}>
+                <select value={props.item_id ?? ""} onChange={onSelectItem}>
                     <option value="" disabled hidden>
                         --Select Item--
                     </option>
@@ -58,9 +108,8 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                     step={0.01}
                     value={props.qty}
                     style={{ width: "100px", textAlign: "center" }}
-                    onChange={(e) =>
-                        props.onChangeData(rowNo, { qty: e.target.value })
-                    }
+                    data-row={rowNo}
+                    onChange={(e) => changeQty(e, rowNo)}
                 />
             </div>
 
@@ -70,12 +119,8 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                     type="number"
                     value={props.billedUPrice}
                     style={{ width: "100px", textAlign: "center" }}
-                    disabled={props.itemId ? false : true}
-                    onChange={(e) =>
-                        props.onChangeData(rowNo, {
-                            billedUPrice: e.target.value,
-                        })
-                    }
+                    disabled={props.item_id ? false : true}
+                    onChange={changeUnitPrice}
                 />
             </div>
 
@@ -84,11 +129,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>
-                <DeleteButton
-                    onClickFunction={() =>
-                        props.onDeletePressed(rowNo, itemName)
-                    }
-                />
+                <DeleteButton onClickFunction={deleteRow} />
             </div>
         </div>
     );

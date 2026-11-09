@@ -8,6 +8,7 @@ const Bill = require("../models/bill.model");
 //CREATE
 async function createSingleBill(req, res) {
     try {
+        console.log("bill");
         const newBill = await Bill.create({ ...req.body });
 
         return res.status(201).json({
@@ -16,6 +17,7 @@ async function createSingleBill(req, res) {
             data: newBill,
         });
     } catch (error) {
+        console.error(error.message);
         res.status(500).json({ success: false, message: error.message });
     }
 }
