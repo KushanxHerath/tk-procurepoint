@@ -9,7 +9,7 @@ import { useItemStore } from "../../stores/itemStore";
 import DeleteBillingRowModal from "../../Modals/DeleteBillingRowModal/DeleteBillingRowModal";
 import { formatPrice } from "../../utility/formatting";
 import { generateInvoiceId } from "../../utility/randomgen";
-import { addDraftBill } from "../../stores/draftBills";
+import { addDraftBill, deleteDraftBill } from "../../stores/draftBills";
 import { useSupplierStore } from "../../stores/supplierStore";
 
 const columns: Column[] = [
@@ -71,6 +71,19 @@ function POB() {
         addDraftBill(bill);
     }
 
+    async function handlePrintBill() {
+        const newBillRows = billRows.filter((row, index) => row.itemId);
+        useBillStore.setState({ billRows: newBillRows });
+
+        if (useBillStore.getState().billRows.length === 0) {
+            console.log("Need at least 1 item in the invoice.");
+            return;
+        }
+
+        deleteDraftBill(billId);
+        resetToNewBill();
+    }
+
     return (
         <>
             {deleteModal && (
@@ -127,7 +140,9 @@ function POB() {
                 <button className="btn bo" onClick={resetToNewBill}>
                     Create New Bill
                 </button>
-                <button className="btn orng lft">Save & Print</button>
+                <button className="btn orng lft" onClick={handlePrintBill}>
+                    Save & Print
+                </button>
             </ButtonList>
 
             <div className="container-table">
