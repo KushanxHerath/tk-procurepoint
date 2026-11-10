@@ -111,11 +111,15 @@ function DraftBills() {
     function handleLoadDraftBill(billId: string) {
         // checking if current bill is in the draft bill list and if not
         // saving it before selecting the draft bill
+        useBillStore.getState().removeEmptyRows();
         const onGoingBill = useBillStore.getState().bill;
         const isInDraft = draftBills.find(
             (dBill) => dBill.billId === onGoingBill.billId,
         );
-        if (!isInDraft || !isEqual(isInDraft, onGoingBill ?? {})) {
+        if (
+            onGoingBill.billRows.length !== 0 &&
+            (!isInDraft || !isEqual(isInDraft, onGoingBill ?? {}))
+        ) {
             addDraftBill(onGoingBill);
             console.log("SAVING THE CURRENT INVOICE BEFORE PROCCEEDING...");
         }

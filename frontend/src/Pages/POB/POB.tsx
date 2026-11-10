@@ -13,7 +13,6 @@ import { addDraftBill, deleteDraftBill } from "../../stores/draftBills";
 import { createSingleBill } from "../../services/billService";
 import type { BillToCreate } from "../../types/billTypes";
 import isEqual from "lodash/isEqual";
-import { stubFalse } from "lodash";
 import WannaUpdateDraftBillModal from "../../Modals/WannUpdateDraftBillModal/WannaUpdateDraftBillModal";
 
 const columns: Column[] = [
@@ -30,17 +29,17 @@ function POB() {
     const suppliers = useSupplierStore((state) => state.suppliers);
     const items = useItemStore((state) => state.items);
 
-    console.log("Re-Rendering POB");
-
     const { billRows } = bill;
 
     const [deleteModal, setDeleteModal] = useState<any>(undefined);
     const [showUpdateModal, setShowUpdateModal] = useState(false);
-    const [isDraft, setIsDraft] = useState(
-        JSON.parse(localStorage.getItem("localDraftBills") ?? "[]").find(
-            (localBill: any) => localBill?.billId === bill.billId,
-        ),
-    );
+    const [isDraft, setIsDraft] = useState<boolean>(() => {
+        const drafts: BillToCreate[] = JSON.parse(
+            localStorage.getItem("localDraftBills") ?? "[]",
+        );
+
+        return drafts.some((localBill) => localBill.billId === bill.billId);
+    });
 
     function createNewBill() {
         const localBill: BillToCreate = JSON.parse(
@@ -52,6 +51,7 @@ function POB() {
             return;
         }
 
+        setIsDraft(false);
         useBillStore.setState({ bill: generateEmptyBill() });
     }
 
@@ -84,11 +84,13 @@ function POB() {
                 <WannaUpdateDraftBillModal
                     onNo={() => {
                         setShowUpdateModal(false);
+                        setIsDraft(false);
                         useBillStore.setState({ bill: generateEmptyBill() });
                     }}
                     onYes={() => {
                         addDraftBill(useBillStore.getState().bill);
-                        setShowUpdateModal(stubFalse);
+                        setShowUpdateModal(false);
+                        setIsDraft(false);
                         useBillStore.setState({ bill: generateEmptyBill() });
                     }}
                 />
