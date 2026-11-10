@@ -5,7 +5,7 @@ import {
 } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import "./DraftBills.css";
-import { getAllDraftBills } from "../../stores/draftBills";
+import { deleteDraftBill, getAllDraftBills } from "../../stores/draftBills";
 import BillRow from "../POB/BillRow/BillRow";
 import type { Item } from "../../types/types";
 import { useItemStore } from "../../stores/itemStore";
@@ -14,12 +14,17 @@ import {
     formatPrice,
     getSinhalaName,
 } from "../../utility/formatting";
+import type { BillRowToCreate } from "../../types/billTypes";
+import DeleteButton from "../../Components/DeleteButton/DeleteButton";
+import EditButton from "../../Components/EditButton/EditButton";
 
 interface DraftBillRowProps {
     billId: string;
-    billRows: any[];
+    billRows: BillRowToCreate[];
     supplierName: string;
     items: Item[];
+    onEditRow: () => void;
+    onDeleteRow: (billId: string) => void;
 }
 
 function DraftBillRow(props: DraftBillRowProps) {
@@ -28,7 +33,7 @@ function DraftBillRow(props: DraftBillRowProps) {
         return billRows
             .map(
                 (row) =>
-                    `${getSinhalaName(props.items.find((item) => item._id === row.itemId)?.name ?? "")} ${row.qty}`,
+                    `${getSinhalaName(props.items.find((item) => item._id === row.item_id)?.name ?? "")} ${row.qty}`,
             )
             .join(", ");
     }
@@ -63,6 +68,12 @@ function DraftBillRow(props: DraftBillRowProps) {
                     ),
                 )}
             </div>
+            <div className="row ac" style={{ width: "200px", flexGrow: 0 }}>
+                <EditButton onClickFunction={props.onEditRow} />
+                <DeleteButton
+                    onClickFunction={() => props.onDeleteRow(props.billId)}
+                />
+            </div>
         </div>
     );
 }
@@ -78,7 +89,15 @@ function DraftBills() {
         { colName: "Items", width: "200px", flex: 1, alignment: "al" },
         { colName: "Created At", width: "200px", flex: 0, alignment: "ar" },
         { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
+        { colName: "Edit / Delete", width: "200px", flex: 0, alignment: "ac" },
     ];
+
+    function handleDeleteDraftBill(billId: string) {
+        deleteDraftBill(billId);
+        setDraftBills(getAllDraftBills());
+    }
+
+    function handleLoadDraftBill() {}
 
     return (
         <>
@@ -95,7 +114,9 @@ function DraftBills() {
                         key={crypto.randomUUID()}
                         billId={bill.billId}
                         billRows={bill.billRows}
-                        supplierName="Unknown"
+                        supplierName={bill.supplierName}
+                        onDeleteRow={handleDeleteDraftBill}
+                        onEditRow={handleLoadDraftBill}
                     />
                 ))}
             </div>

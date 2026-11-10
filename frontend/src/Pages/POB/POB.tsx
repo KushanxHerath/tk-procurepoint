@@ -4,17 +4,17 @@ import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import "./POB.css";
 import BillRow from "./BillRow/BillRow";
-import { useBillStore } from "../../stores/billStore";
+import { generateEmptyBill, useBillStore } from "../../stores/billStore";
 import { useItemStore } from "../../stores/itemStore";
 import DeleteBillingRowModal from "../../Modals/DeleteBillingRowModal/DeleteBillingRowModal";
 import { formatPrice } from "../../utility/formatting";
 import { useSupplierStore } from "../../stores/supplierStore";
 import { addDraftBill, deleteDraftBill } from "../../stores/draftBills";
 import { createSingleBill } from "../../services/billService";
-// import { generateInvoiceId } from "../../utility/randomgen";
-// import { addDraftBill, deleteDraftBill } from "../../stores/draftBills";
-// import { useSupplierStore } from "../../stores/supplierStore";
-// import { createSingleBill } from "../../services/billService";
+import type { BillToCreate } from "../../types/billTypes";
+import isEqual from "lodash/isEqual";
+import { stubFalse } from "lodash";
+import WannaUpdateDraftBillModal from "../../Modals/WannaUpdateDraftBillModal/wannaUpdateDraftBillModal";
 
 const columns: Column[] = [
     { colName: "No", width: "50px", flex: 0, alignment: "al" },
@@ -30,14 +30,26 @@ function POB() {
     const suppliers = useSupplierStore((state) => state.suppliers);
     const items = useItemStore((state) => state.items);
 
+    console.log("Re-Rendering POB");
+
     const { billRows } = bill;
 
     const [deleteModal, setDeleteModal] = useState<any>(undefined);
-    const [isDraft, setIsDraft] = useState<boolean>(
-        JSON.parse(localStorage.getItem("localDraftBills") ?? "[]").find(
-            (localBill: any) => localBill?.billId === bill.billId,
-        ),
-    );
+
+    const [showUpdateModal, setShowUpdateModal] = useState(false);
+
+    function createNewBill() {
+        const localBill: BillToCreate = JSON.parse(
+            localStorage.getItem("localDraftBills") ?? "[]",
+        ).find((localBill: BillToCreate) => localBill.billId === bill.billId);
+
+        if (!isEqual(localBill, useBillStore.getState().bill)) {
+            setShowUpdateModal(true);
+            return;
+        }
+
+        useBillStore.setState({ bill: generateEmptyBill() });
+    }
 
     async function handleSave() {
         try {
@@ -60,6 +72,19 @@ function POB() {
                     onClose={() => setDeleteModal(undefined)}
                     onDelete={() => {
                         console.log("Showing delete bill row modal.");
+                    }}
+                />
+            )}
+            {showUpdateModal && (
+                <WannaUpdateDraftBillModal
+                    onNo={() => {
+                        setShowUpdateModal(false);
+                        useBillStore.setState({ bill: generateEmptyBill() });
+                    }}
+                    onYes={() => {
+                        addDraftBill(useBillStore.getState().bill);
+                        setShowUpdateModal(stubFalse);
+                        useBillStore.setState({ bill: generateEmptyBill() });
                     }}
                 />
             )}
@@ -119,12 +144,19 @@ function POB() {
                     className="btn bo"
                     onClick={(e) => {
                         addDraftBill({ ...bill });
-                        setIsDraft(true);
                     }}
                 >
-                    {isDraft ? "Update Draft" : "Save as Draft"}
+                    {JSON.parse(
+                        localStorage.getItem("localDraftBills") ?? "[]",
+                    ).find(
+                        (localBill: any) => localBill?.billId === bill.billId,
+                    )
+                        ? "Update Draft"
+                        : "Save as Draft"}
                 </button>
-                <button className="btn bo">Create New Bill</button>
+                <button className="btn bo" onClick={createNewBill}>
+                    Create New Bill
+                </button>
                 <button className="btn orng lft" onClick={handleSave}>
                     Save & Print
                 </button>
