@@ -1,4 +1,3 @@
-import { useState } from "react";
 function WannaUpdateDraftBillModal(props: any) {
     return (
         <div className="modal overlay">
@@ -11,9 +10,12 @@ function WannaUpdateDraftBillModal(props: any) {
             >
                 <div className="div-header" style={{ padding: "30px 15px" }}>
                     <h3 id="updateDraftBilll-title">
+                        You are Going to Create a New Invoice
+                    </h3>
+                    <h4>
                         Do you want to save the changes before creating the new
                         bill?
-                    </h3>
+                    </h4>
                 </div>
 
                 <div

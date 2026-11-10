@@ -14,7 +14,7 @@ import { createSingleBill } from "../../services/billService";
 import type { BillToCreate } from "../../types/billTypes";
 import isEqual from "lodash/isEqual";
 import { stubFalse } from "lodash";
-import WannaUpdateDraftBillModal from "../../Modals/WannaUpdateDraftBillModal/wannaUpdateDraftBillModal";
+import WannaUpdateDraftBillModal from "../../Modals/WannUpdateDraftBillModal/WannaUpdateDraftBillModal";
 
 const columns: Column[] = [
     { colName: "No", width: "50px", flex: 0, alignment: "al" },
@@ -35,8 +35,12 @@ function POB() {
     const { billRows } = bill;
 
     const [deleteModal, setDeleteModal] = useState<any>(undefined);
-
     const [showUpdateModal, setShowUpdateModal] = useState(false);
+    const [isDraft, setIsDraft] = useState(
+        JSON.parse(localStorage.getItem("localDraftBills") ?? "[]").find(
+            (localBill: any) => localBill?.billId === bill.billId,
+        ),
+    );
 
     function createNewBill() {
         const localBill: BillToCreate = JSON.parse(
@@ -57,6 +61,7 @@ function POB() {
             const result = await createSingleBill(useBillStore.getState().bill);
             if (result) {
                 deleteDraftBill(useBillStore.getState().bill.billId);
+                useBillStore.setState({ bill: generateEmptyBill() });
             }
         } catch (error) {
             console.log(error);
@@ -144,15 +149,10 @@ function POB() {
                     className="btn bo"
                     onClick={(e) => {
                         addDraftBill({ ...bill });
+                        setIsDraft(true);
                     }}
                 >
-                    {JSON.parse(
-                        localStorage.getItem("localDraftBills") ?? "[]",
-                    ).find(
-                        (localBill: any) => localBill?.billId === bill.billId,
-                    )
-                        ? "Update Draft"
-                        : "Save as Draft"}
+                    {isDraft ? "Update Draft" : "Save as Draft"}
                 </button>
                 <button className="btn bo" onClick={createNewBill}>
                     Create New Bill

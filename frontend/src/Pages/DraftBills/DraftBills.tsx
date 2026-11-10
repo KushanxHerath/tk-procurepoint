@@ -5,7 +5,11 @@ import {
 } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import "./DraftBills.css";
-import { deleteDraftBill, getAllDraftBills } from "../../stores/draftBills";
+import {
+    addDraftBill,
+    deleteDraftBill,
+    getAllDraftBills,
+} from "../../stores/draftBills";
 import BillRow from "../POB/BillRow/BillRow";
 import type { Item } from "../../types/types";
 import { useItemStore } from "../../stores/itemStore";
@@ -14,16 +18,19 @@ import {
     formatPrice,
     getSinhalaName,
 } from "../../utility/formatting";
-import type { BillRowToCreate } from "../../types/billTypes";
+import type { BillRowToCreate, BillToCreate } from "../../types/billTypes";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 import EditButton from "../../Components/EditButton/EditButton";
+import { generateEmptyBill, useBillStore } from "../../stores/billStore";
+import { useNavigate } from "react-router-dom";
+import { isEqual } from "lodash";
 
 interface DraftBillRowProps {
     billId: string;
     billRows: BillRowToCreate[];
     supplierName: string;
     items: Item[];
-    onEditRow: () => void;
+    onEditRow: (billId: string) => void;
     onDeleteRow: (billId: string) => void;
 }
 
@@ -69,7 +76,9 @@ function DraftBillRow(props: DraftBillRowProps) {
                 )}
             </div>
             <div className="row ac" style={{ width: "200px", flexGrow: 0 }}>
-                <EditButton onClickFunction={props.onEditRow} />
+                <EditButton
+                    onClickFunction={() => props.onEditRow(props.billId)}
+                />
                 <DeleteButton
                     onClickFunction={() => props.onDeleteRow(props.billId)}
                 />
@@ -79,7 +88,9 @@ function DraftBillRow(props: DraftBillRowProps) {
 }
 
 function DraftBills() {
-    const [draftBills, setDraftBills] = useState(getAllDraftBills());
+    const navigate = useNavigate();
+    const [draftBills, setDraftBills] =
+        useState<BillToCreate[]>(getAllDraftBills());
 
     const items = useItemStore((state) => state.items);
 
@@ -97,7 +108,23 @@ function DraftBills() {
         setDraftBills(getAllDraftBills());
     }
 
-    function handleLoadDraftBill() {}
+    function handleLoadDraftBill(billId: string) {
+        // checking if current bill is in the draft bill list and if not
+        // saving it before selecting the draft bill
+        const onGoingBill = useBillStore.getState().bill;
+        const isInDraft = draftBills.find(
+            (dBill) => dBill.billId === onGoingBill.billId,
+        );
+        if (!isInDraft || !isEqual(isInDraft, onGoingBill ?? {})) {
+            addDraftBill(onGoingBill);
+            console.log("SAVING THE CURRENT INVOICE BEFORE PROCCEEDING...");
+        }
+
+        //load draft bill to editing
+        const billToLoad = draftBills.find((bill) => bill.billId === billId);
+        useBillStore.setState({ bill: billToLoad });
+        navigate("/");
+    }
 
     return (
         <>
