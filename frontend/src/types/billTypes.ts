@@ -13,12 +13,31 @@ export interface BillToCreate {
     billRows: BillRowToCreate[];
 }
 
-interface BillResponse {
+export type BillSortOption =
+    | "supplier_asc"
+    | "supplier_desc"
+    | "date_asc"
+    | "date_desc"
+    | "total_desc"
+    | "total_asc";
+
+export interface GetBillsQueryParams {
+    page?: number;
+    limit?: number;
+    supplierId?: string;
+    from?: string;
+    to?: string;
+    sort?: BillSortOption;
+}
+
+export interface BillResponse {
     _id: string;
     billId: string;
     supplier_id: string;
     supplierName: string;
+    supplierContactNo?: string;
     billRows: BillRowToCreate[];
+    total?: number;
     createdAt: string;
     updatedAt: string;
     __v: number;
@@ -33,5 +52,9 @@ export interface SingleBillSuccessResponse {
 export interface MultipleBillSuccessResponse {
     success: boolean;
     message: string;
+    page: number;
+    limit: number;
+    count: number;
+    totalPages?: number;
     data: BillResponse[];
 }

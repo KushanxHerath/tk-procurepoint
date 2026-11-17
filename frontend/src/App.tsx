@@ -4,15 +4,14 @@ import POB from "./Pages/POB/POB";
 import DraftBills from "./Pages/DraftBills/DraftBills";
 import Items from "./Pages/Items/Items";
 import Suppliers from "./Pages/Suppliers/Suppliers";
+import PurchaseHistory from "./Pages/PurchaseHistory/PurchaseHistory";
+import ViewBill from "./Pages/ViewBill/ViewBill";
 import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
-import { loginUser } from "./services/authService";
-import { getAllItems } from "./services/itemService";
 import TestPage from "./Pages/TestPage/TestPage";
 import { useSupplierStore } from "./stores/supplierStore";
 
 // --- Placeholder Components ---
-const PurchaseHistory = () => <h2>Purchase History</h2>;
 const NotFound = () => <h2>404 - Page Not Found</h2>;
 
 export default function App() {
@@ -36,6 +35,8 @@ export default function App() {
                         path="/purchase-history"
                         element={<PurchaseHistory />}
                     />
+                    <Route path="/view-bill" element={<ViewBill />} />
+                    <Route path="/view-bill/:billId" element={<ViewBill />} />
                     <Route path="/test" element={<TestPage />} />
                     <Route path="*" element={<NotFound />} />
                 </Route>

@@ -27,6 +27,8 @@ input.no-step::-webkit-inner-spin-button {
     /* border: 1px black solid; */
     display: flex;
     justify-content: center;
+    margin-bottom: 50px;
+    flex-shrink: 0;
 }
 
 .div-add-btn > button {
@@ -44,6 +46,8 @@ input.no-step::-webkit-inner-spin-button {
     bottom: 0px;
     left: 0px;
     right: 0px;
+    z-index: 3;
+    border-radius: 0 0 5px 5px;
 
     display: flex;
     align-items: center;

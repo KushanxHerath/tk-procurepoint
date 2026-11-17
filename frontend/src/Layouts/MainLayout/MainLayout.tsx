@@ -5,26 +5,32 @@ import "./MainLayout.css";
 function MainLayout() {
   const location = useLocation();
 
+  let pageTitle = "TK ProcurePoint";
   switch (location.pathname) {
     case "/":
-      document.title = "POB";
+      pageTitle = "POB";
       break;
     case "/draft-bills":
-      document.title = "Draft Bills";
+      pageTitle = "Draft Bills";
       break;
     case "/items":
-      document.title = "Items";
+      pageTitle = "Items";
       break;
     case "/suppliers":
-      document.title = "Suppliers";
+      pageTitle = "Suppliers";
       break;
     case "/purchase-history":
-      document.title = "Purchase History";
+      pageTitle = "Purchase History";
       break;
     default:
-      document.title = "TK ProcurePoint";
+      if (location.pathname.startsWith("/view-bill")) {
+        pageTitle = "View Bill";
+      } else {
+        pageTitle = "TK ProcurePoint";
+      }
       break;
   }
+  document.title = pageTitle;
 
   const NavBT = ({ page, route, image }: any) => (
     // const navigate = useNavigate();
@@ -32,14 +38,14 @@ function MainLayout() {
       className={({ isActive }) => (isActive ? "link-nav active" : "link-nav")}
       to={route}
     >
-      <img src={`${image}.png`} alt="" />
+      <img src={`/${image}.png`} alt="" />
       <span>{page}</span>
       <div className="div-selected"></div>
     </NavLink>
   );
 
   return (
-    <div>
+    <div className="layout-wrapper">
       <Header />
       <div className="grid-main-layout">
         <div className="div-sidebar">
@@ -71,9 +77,9 @@ function MainLayout() {
           </div>
         </div>
         <div className="div-content">
-          <h1 className="h1-page">{document.title}</h1>
+          <h1 className="h1-page">{pageTitle}</h1>
           <div className="div-u"></div>
-          <div style={{ position: "relative" }}>
+          <div className="div-outlet">
             <Outlet />
           </div>
         </div>

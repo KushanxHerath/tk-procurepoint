@@ -1,8 +1,7 @@
-import axios from "axios";
-
 import { httpRequest } from "./api";
 import type {
     BillToCreate,
+    GetBillsQueryParams,
     MultipleBillSuccessResponse,
     SingleBillSuccessResponse,
 } from "../types/billTypes";
@@ -22,7 +21,7 @@ export async function createSingleBill(data: BillToCreate) {
 //READ
 export async function getSingleBillById(bill_id: string) {
     const result = await httpRequest<SingleBillSuccessResponse>({
-        url: `/bills/${bill_id}`,
+        url: `/bills/${encodeURIComponent(bill_id)}`,
         method: "GET",
     });
 
@@ -31,16 +30,27 @@ export async function getSingleBillById(bill_id: string) {
 }
 
 export async function getMultipleBillsPaginated(
-    page: number = 1,
-    limit: number = 15,
+    paramsOrPage: GetBillsQueryParams | number = 1,
+    limitArg: number = 25,
 ) {
+    const queryParams: GetBillsQueryParams =
+        typeof paramsOrPage === "number"
+            ? { page: paramsOrPage, limit: limitArg }
+            : {
+                  page: paramsOrPage.page ?? 1,
+                  limit: paramsOrPage.limit ?? 25,
+                  ...(paramsOrPage.supplierId && {
+                      supplierId: paramsOrPage.supplierId,
+                  }),
+                  ...(paramsOrPage.from && { from: paramsOrPage.from }),
+                  ...(paramsOrPage.to && { to: paramsOrPage.to }),
+                  ...(paramsOrPage.sort && { sort: paramsOrPage.sort }),
+              };
+
     const result = await httpRequest<MultipleBillSuccessResponse>({
         url: "/bills",
         method: "GET",
-        params: {
-            page: page,
-            limit: limit,
-        },
+        params: queryParams,
     });
 
     return result;

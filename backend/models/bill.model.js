@@ -68,6 +68,10 @@ const billSchema = new mongoose.Schema(
     },
 );
 
+billSchema.index({ createdAt: -1 });
+billSchema.index({ supplier_id: 1, createdAt: -1 });
+billSchema.index({ supplierName: 1 });
+
 const Bill = mongoose.model("Bill", billSchema);
 
 module.exports = Bill;
