@@ -1,0 +1,325 @@
+/* Montserrat for the input. Delete this line if your site already loads it. */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap");
+
+/* ---------- Theme tokens (override these to re-skin the picker) ---------- */
+.drp,
+.drp-layer {
+    --drp-accent: #ff5f00;
+    --drp-accent-hover: #e65400;
+    --drp-accent-soft: #f6a87d; /* "range is going to be selected" preview */
+    --drp-surface: #fffbf7;
+    --drp-cell: #f7eee6;
+    --drp-cell-hover: #eddccb;
+    --drp-line: #ddd1c5;
+    --drp-control-border: #8c7e70;
+    --drp-popup-border: #4b4b4b;
+    --drp-text: #3b322b;
+    --drp-muted: #b8aea5;
+    --drp-input-bg: #f5f5f5;
+    --drp-input-border: #b9b9b9;
+    --drp-font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --drp-mono:
+        ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+        "Liberation Mono", monospace;
+}
+
+/* ---------- Input ---------- */
+.drp {
+    display: inline-block;
+    width: 260px;
+    max-width: 100%;
+    font-family: var(--drp-font);
+}
+
+.drp-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    font: 500 14px/1 var(--drp-font);
+    color: var(--drp-text);
+    background: var(--drp-input-bg);
+    border: 1px solid var(--drp-input-border);
+    border-radius: 6px;
+    cursor: pointer;
+    caret-color: transparent;
+    outline: none;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+
+.drp-input:hover:not(:disabled) {
+    border-color: #8f8f8f;
+}
+
+.drp-input.drp-input--open,
+.drp-input:focus-visible {
+    border-color: var(--drp-accent);
+    box-shadow: 0 0 0 3px rgba(255, 95, 0, 0.15);
+}
+
+.drp-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ---------- Full-screen transparent layer (swallows outside clicks) ---------- */
+.drp-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ---------- Popup ---------- */
+.drp-popup {
+    position: fixed;
+    box-sizing: border-box;
+    width: 300px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    padding: 12px;
+    background: var(--drp-surface);
+    border: 1px solid var(--drp-popup-border);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+    color: var(--drp-text);
+    font-family: var(--drp-font);
+    animation: drp-fade 0.12s ease-out;
+}
+
+@keyframes drp-fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .drp-popup {
+        animation: none;
+    }
+}
+
+/* ---------- "All Time" bar ---------- */
+.drp-all {
+    display: block;
+    width: 100%;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: var(--drp-accent);
+    color: #fff;
+    font: 700 14px var(--drp-font);
+    cursor: pointer;
+    transition: background-color 0.12s;
+}
+
+.drp-all:hover {
+    background: var(--drp-accent-hover);
+}
+
+/* ---------- Month / year header ---------- */
+.drp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+}
+
+.drp-nav {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--drp-control-border);
+    border-radius: 5px;
+    background: var(--drp-surface);
+    color: var(--drp-text);
+    cursor: pointer;
+}
+
+.drp-nav:hover:not(:disabled) {
+    background: var(--drp-cell);
+}
+
+.drp-nav:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.drp-selectors {
+    display: flex;
+    gap: 8px;
+}
+
+.drp-select {
+    position: relative;
+}
+
+.drp-pill {
+    min-width: 58px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--drp-control-border);
+    border-radius: 5px;
+    background: var(--drp-cell);
+    color: var(--drp-text);
+    font: 700 13px var(--drp-mono);
+    cursor: pointer;
+}
+
+.drp-pill:hover,
+.drp-pill[aria-expanded="true"] {
+    background: var(--drp-cell-hover);
+}
+
+.drp-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 5;
+    box-sizing: border-box;
+    min-width: 100%;
+    max-height: 176px;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--drp-surface);
+    border: 1px solid var(--drp-popup-border);
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.drp-option {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--drp-text);
+    font: 700 13px var(--drp-mono);
+    text-align: center;
+    cursor: pointer;
+}
+
+.drp-option:hover {
+    background: var(--drp-cell-hover);
+}
+
+.drp-option.drp-option--active {
+    background: var(--drp-accent);
+    color: #fff;
+}
+
+/* ---------- Calendar grid ---------- */
+.drp-weekdays,
+.drp-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.drp-weekdays {
+    margin-top: 12px;
+}
+
+.drp-weekday {
+    text-align: center;
+    font: 700 12px var(--drp-mono);
+    color: var(--drp-text);
+}
+
+.drp-grid {
+    margin-top: 6px;
+}
+
+.drp-day {
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--drp-cell);
+    color: var(--drp-text);
+    font: 700 13px var(--drp-mono);
+    cursor: pointer;
+    transition: background-color 0.08s;
+}
+
+.drp-day.drp-day--outside {
+    color: var(--drp-muted);
+}
+
+.drp-day:not(.drp-day--selected):not(.drp-day--preview):hover:not(:disabled) {
+    background: var(--drp-cell-hover);
+}
+
+/* hovering between the start date and a possible end date */
+.drp-day.drp-day--preview {
+    background: var(--drp-accent-soft);
+    color: var(--drp-text);
+}
+
+/* start / end / every date of a finished range */
+.drp-day.drp-day--selected {
+    background: var(--drp-accent);
+    color: #fff;
+}
+
+/* border-only echo of the start date while another month is on screen */
+.drp-day.drp-day--marker {
+    box-shadow: inset 0 0 0 2px var(--drp-accent);
+}
+
+.drp-day:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* ---------- Footer ---------- */
+.drp-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--drp-line);
+}
+
+.drp-btn {
+    min-width: 76px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 5px;
+    font: 600 13px var(--drp-font);
+    cursor: pointer;
+}
+
+.drp-btn--cancel {
+    border: 1px solid var(--drp-control-border);
+    background: var(--drp-cell);
+    color: var(--drp-text);
+}
+
+.drp-btn--cancel:hover {
+    background: var(--drp-cell-hover);
+}
+
+.drp-btn--apply {
+    border: 1px solid var(--drp-accent);
+    background: var(--drp-accent);
+    color: #fff;
+}
+
+.drp-btn--apply:hover {
+    background: var(--drp-accent-hover);
+    border-color: var(--drp-accent-hover);
+}
