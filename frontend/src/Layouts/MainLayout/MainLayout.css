@@ -10,11 +10,18 @@
     grid-template-columns: 250px 1fr;
     height: calc(100vh - 80px);
     overflow: hidden;
+    transition: grid-template-columns 0.22s ease;
+}
+
+.grid-main-layout.collapsed {
+    grid-template-columns: 72px 1fr;
 }
 
 .grid-main-layout .div-sidebar {
     background-color: #fafafa;
     height: calc(100vh - 80px);
+    border-right: 1px solid #f0ebe6;
+    overflow: hidden;
 }
 
 .div-sidebar .top-margin {
@@ -25,17 +32,32 @@
 /* --- මෙන්න මේ ටික තමයි වෙනස් කළේ --- */
 
 .div-sidebar .top-margin .div-click {
-    display: flex;               /* Flexbox on කළා */
-    justify-content: flex-end;   /* ඇතුලේ තියෙන දේවල් දකුණු කෙළවරටම යැව්වා */
+    display: flex;
+    justify-content: flex-end;
 }
 
-.div-sidebar .top-margin .div-click button {
-    /* margin-left: auto; දැන් අවශ්‍ය වෙන්නේ නෑ මොකද උඩින් justify-content: flex-end; දුන්න නිසා */
-    font-size: 24px;
-    font-weight: 500;
+.div-sidebar.collapsed .top-margin .div-click {
+    justify-content: center;
+}
+
+.div-sidebar .top-margin .div-click button.sidebar-toggle-btn {
+    font-size: 22px;
+    font-weight: 600;
     color: #FD6100;
-    border: none;
+    border: 1px solid transparent;
     background-color: transparent;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.div-sidebar .top-margin .div-click button.sidebar-toggle-btn:hover {
+    background-color: #fff7e9;
+    border-color: #fde2cf;
 }
 
 /* ----------------------------------- */
@@ -57,14 +79,39 @@
     font-size: 18px;
     color: #8B7D75;
     background-color: transparent;
+    position: relative;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    text-decoration: none;
+}
 
-    text-decoration: none; /* Link එකට underline නැති කරන්න */
+.link-nav:hover {
+    background-color: #fff7e9;
 }
 
 .link-nav img{
     height: 40px;
     width: 40px;
-    margin-right: 5px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.div-sidebar.collapsed .link-nav {
+    justify-content: center;
+    padding: 10px 0;
+}
+
+.div-sidebar.collapsed .link-nav img {
+    margin-right: 0;
+}
+
+.div-sidebar.collapsed .link-nav span {
+    display: none;
+}
+
+.div-sidebar.collapsed .link-nav .div-selected {
+    position: absolute;
+    right: 0;
 }
 
 .link-nav .div-selected{

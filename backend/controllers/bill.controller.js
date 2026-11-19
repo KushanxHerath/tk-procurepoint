@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Bill = require("../models/bill.model");
 const Supplier = require("../models/supplier.model");
+const Item = require("../models/item.model");
 
 /**
  * Parses a YYYY-MM-DD date string into a UTC Date corresponding to the start or end
@@ -60,12 +61,70 @@ function getBillSortStage(sortKey) {
 //CREATE
 async function createSingleBill(req, res) {
     try {
-        console.log("bill");
+        const { billRows } = req.body;
+
+        if (!Array.isArray(billRows) || billRows.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Need at least one item in the invoice to proceed.",
+            });
+        }
+
+        if (billRows.some((r) => !(Number(r.qty) > 0))) {
+            return res.status(400).json({
+                success: false,
+                message: "Quantity can not be 0.00.",
+            });
+        }
+
+        if (billRows.some((r) => !(Number(r.billedUPrice) > 0))) {
+            return res.status(400).json({
+                success: false,
+                message: "Billed Unit Price can not be 0.00.",
+            });
+        }
+
+        const itemIds = billRows
+            .map((r) => r.item_id)
+            .filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+        const itemsInDb = await Item.find({ _id: { $in: itemIds } })
+            .select("name minUnitPrice maxUnitPrice")
+            .lean();
+        const itemMap = new Map(
+            itemsInDb.map((item) => [String(item._id), item]),
+        );
+
+        for (const row of billRows) {
+            const dbItem = itemMap.get(String(row.item_id));
+            if (!dbItem) continue;
+
+            const price = Number(row.billedUPrice);
+            const hasMin =
+                typeof dbItem.minUnitPrice === "number" &&
+                Number.isFinite(dbItem.minUnitPrice);
+            const hasMax =
+                typeof dbItem.maxUnitPrice === "number" &&
+                Number.isFinite(dbItem.maxUnitPrice);
+
+            if (
+                (hasMin && price < dbItem.minUnitPrice) ||
+                (hasMax && price > dbItem.maxUnitPrice)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message:
+                        "Billed Unit Prices can not be outside the allowed item price limits.",
+                });
+            }
+        }
+
         const newBill = await Bill.create({ ...req.body });
 
         return res.status(201).json({
             success: true,
             meessage: "Invoice created successfully.",
+            message: "Invoice created successfully.",
             data: newBill,
         });
     } catch (error) {

@@ -1,12 +1,14 @@
 import { X } from "lucide-react";
 
 interface WannaUpdateDraftBillModalProps {
+    isDraft?: boolean;
     onCancel: () => void;
     onNo: () => void;
     onYes: () => void;
 }
 
 function WannaUpdateDraftBillModal({
+    isDraft = false,
     onCancel,
     onNo,
     onYes,
@@ -15,7 +17,7 @@ function WannaUpdateDraftBillModal({
         <div className="modal overlay" onClick={onCancel}>
             <div
                 className="container-modal updateDraftBill"
-                style={{ width: "410px", position: "relative" }}
+                style={{ width: "420px", position: "relative" }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="updateDraftBill-title"
@@ -83,16 +85,20 @@ function WannaUpdateDraftBillModal({
                     className="div-formgroup actions"
                     style={{ padding: "20px 24px", columnGap: "12px" }}
                 >
-                    <button type="button" className="btn" onClick={onCancel}>
+                    <button
+                        type="button"
+                        className="btn bo"
+                        onClick={onCancel}
+                    >
                         Cancel
                     </button>
 
                     <button type="button" className="btn bo" onClick={onNo}>
-                        No
+                        No Need
                     </button>
 
                     <button type="button" className="btn orng" onClick={onYes}>
-                        Yes
+                        {isDraft ? "Update" : "Save"}
                     </button>
                 </div>
             </div>

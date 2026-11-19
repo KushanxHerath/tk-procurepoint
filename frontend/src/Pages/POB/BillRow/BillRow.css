@@ -19,17 +19,30 @@
     transition:
         border-color 0.15s ease,
         box-shadow 0.15s ease,
-        background-color 0.15s ease;
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
-.bill-row-input:hover:not(:disabled) {
+.bill-row-input:hover:not(:disabled):not(.bill-row-input--invalid) {
     border-color: #8f8f8f;
 }
 
-.bill-row-input:focus {
+.bill-row-input:focus:not(.bill-row-input--invalid) {
     background-color: #ffffff;
     border-color: #fd6100;
     box-shadow: 0 0 0 3px rgba(253, 97, 0, 0.15);
+}
+
+.bill-row-input.bill-row-input--invalid {
+    background-color: #fef2f2;
+    border: 1.5px solid #dc2626;
+    color: #991b1b;
+}
+
+.bill-row-input.bill-row-input--invalid:focus {
+    background-color: #fff5f5;
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
 }
 
 .bill-row-input:disabled {
@@ -37,4 +50,38 @@
     color: #a89f97;
     border-color: #d5d0cb;
     cursor: not-allowed;
+}
+
+/* Circular soft "X" remove button without heavy red square block */
+.bill-row-remove-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    background-color: #f7eee6;
+    border: 1px solid #dfd2c5;
+    color: #7d6e65;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        transform 0.12s ease;
+}
+
+.bill-row-remove-btn:hover {
+    background-color: #fee2e2;
+    border-color: #f87171;
+    color: #dc2626;
+    transform: scale(1.08);
+}
+
+.bill-row-remove-btn:active {
+    background-color: #fecaca;
+    border-color: #dc2626;
+    color: #991b1b;
+    transform: scale(0.97);
 }

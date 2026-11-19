@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Header from "../Header/Header";
 import "./MainLayout.css";
 
 function MainLayout() {
   const location = useLocation();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   let pageTitle = "TK ProcurePoint";
   switch (location.pathname) {
@@ -33,12 +35,12 @@ function MainLayout() {
   document.title = pageTitle;
 
   const NavBT = ({ page, route, image }: any) => (
-    // const navigate = useNavigate();
     <NavLink
       className={({ isActive }) => (isActive ? "link-nav active" : "link-nav")}
       to={route}
+      title={page}
     >
-      <img src={`/${image}.png`} alt="" />
+      <img src={`/${image}.png`} alt={page} />
       <span>{page}</span>
       <div className="div-selected"></div>
     </NavLink>
@@ -47,11 +49,27 @@ function MainLayout() {
   return (
     <div className="layout-wrapper">
       <Header />
-      <div className="grid-main-layout">
-        <div className="div-sidebar">
+      <div
+        className={`grid-main-layout${isSidebarCollapsed ? " collapsed" : ""}`}
+      >
+        <div
+          className={`div-sidebar${isSidebarCollapsed ? " collapsed" : ""}`}
+        >
           <div className="top-margin">
             <div className="div-click">
-              <button>{"<"}</button>
+              <button
+                type="button"
+                className="sidebar-toggle-btn"
+                aria-label={
+                  isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                }
+                title={
+                  isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                }
+                onClick={() => setIsSidebarCollapsed((prev) => !prev)}
+              >
+                {isSidebarCollapsed ? ">" : "<"}
+              </button>
             </div>
 
             <div className="div-u"></div>

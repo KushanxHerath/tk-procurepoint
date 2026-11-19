@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
 import { ShieldCheck } from "lucide-react";
 import "./EditItemModal.css";
@@ -17,76 +17,186 @@ interface EditItemModalProps {
   onClose: () => void;
 }
 
+const CONTINUOUS_CLICK_WINDOW_MS = 550;
+const UNLOCK_CLICK_TARGET = 8;
+
 function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
+  const initialDefaultPrice = roundToTwoDecimals(initialItem.unitPrice);
+  const initialMinPrice = roundToTwoDecimals(
+    initialItem.minUnitPrice ?? initialItem.unitPrice,
+  );
+  const initialMaxPrice = roundToTwoDecimals(
+    initialItem.maxUnitPrice ?? initialItem.unitPrice,
+  );
+
+  const currentUserRole =
+    useAuthStore((state) => state.user?.role) ?? "Cashier";
+  const isOwner = currentUserRole === "Owner";
+
   const [item, setItem] = useState<Item>({
     ...initialItem,
-    unitPrice: roundToTwoDecimals(initialItem.unitPrice),
+    unitPrice: initialDefaultPrice,
+    minUnitPrice: initialMinPrice,
+    maxUnitPrice: initialMaxPrice,
   });
+
   const [priceText, setPriceText] = useState<string>(() =>
-    formatPrice(roundToTwoDecimals(initialItem.unitPrice)),
+    formatPrice(initialDefaultPrice),
   );
+  const [minPriceText, setMinPriceText] = useState<string>(() =>
+    formatPrice(initialMinPrice),
+  );
+  const [maxPriceText, setMaxPriceText] = useState<string>(() =>
+    formatPrice(initialMaxPrice),
+  );
+
+  // Separate 8-click continuous unlock states for Min Unit Price and Max Unit Price
+  const [minUnlocked, setMinUnlocked] = useState<boolean>(isOwner);
+  const [maxUnlocked, setMaxUnlocked] = useState<boolean>(isOwner);
+
+  const minClickTrackRef = useRef<{ count: number; lastTime: number }>({
+    count: 0,
+    lastTime: 0,
+  });
+  const maxClickTrackRef = useRef<{ count: number; lastTime: number }>({
+    count: 0,
+    lastTime: 0,
+  });
+
   const [authUsername, setAuthUsername] = useState<string>("");
   const [authPassword, setAuthPassword] = useState<string>("");
   const [errors, setErrors] = useState<string[]>([]);
   const [updating, setUpdating] = useState(false);
 
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
-  const currentUserRole =
-    useAuthStore((state) => state.user?.role) ?? "Cashier";
 
   const isNameChanged = item.name.trim() !== initialItem.name.trim();
+  const isUnitPriceChanged =
+    roundToTwoDecimals(item.unitPrice) !== initialDefaultPrice;
+  const isMinChanged =
+    roundToTwoDecimals(item.minUnitPrice ?? initialMinPrice) !==
+    initialMinPrice;
+  const isMaxChanged =
+    roundToTwoDecimals(item.maxUnitPrice ?? initialMaxPrice) !==
+    initialMaxPrice;
+  const isMinMaxChanged = isMinChanged || isMaxChanged;
+  const isAnyDataChanged =
+    isNameChanged || isUnitPriceChanged || isMinMaxChanged;
 
-  // Determine whether credential verification is required and what message to show
-  const requiresAuthCredentials =
-    currentUserRole === "Cashier" ||
-    (currentUserRole === "Manager" && isNameChanged);
+  // Determine whether the credential form should be displayed:
+  // - Owner: always asks for Owner password (1 input)
+  // - Manager: only asks for Owner credentials (Username + Password) if Min/Max Unit Price is edited
+  // - Cashier: hidden initially; appears once any data is changed (Manager/Owner if only Default Unit Price changed, Owner only if Min/Max changed)
+  const showCredentialForm = isOwner
+    ? true
+    : currentUserRole === "Manager"
+      ? isMinMaxChanged
+      : isAnyDataChanged;
 
-  const authPermissionMessage =
-    currentUserRole === "Manager"
-      ? "Authorized Owner Permission is required to change the name of an item"
-      : isNameChanged
-        ? "Authorized Owner Permission is required"
-        : "Authorized Manager / Owner Permission is required";
+  const requiresOwnerOnly = isOwner || isMinMaxChanged;
 
-  function handlePriceChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const raw = e.target.value;
-    if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
-    setPriceText(raw);
-    setItem({
-      ...item,
-      unitPrice: raw === "" ? NaN : Number(raw),
-    });
+  const authPermissionMessage = isOwner
+    ? "Confirm with your Owner password to update this item"
+    : requiresOwnerOnly
+      ? "Authorized Owner Permission is required"
+      : "Authorized Manager / Owner Permission is required";
+
+  function handleLockedMinClick() {
+    if (minUnlocked) return;
+    const now = Date.now();
+    const prev = minClickTrackRef.current;
+    const nextCount =
+      now - prev.lastTime <= CONTINUOUS_CLICK_WINDOW_MS ? prev.count + 1 : 1;
+    minClickTrackRef.current = { count: nextCount, lastTime: now };
+    if (nextCount >= UNLOCK_CLICK_TARGET) {
+      setMinUnlocked(true);
+    }
   }
 
-  function handlePriceBlur() {
-    const parsed = Number(priceText);
-    if (!Number.isFinite(parsed) || parsed < 0 || priceText.trim() === "") {
-      setPriceText("0.00");
-      setItem({ ...item, unitPrice: 0 });
+  function handleLockedMaxClick() {
+    if (maxUnlocked) return;
+    const now = Date.now();
+    const prev = maxClickTrackRef.current;
+    const nextCount =
+      now - prev.lastTime <= CONTINUOUS_CLICK_WINDOW_MS ? prev.count + 1 : 1;
+    maxClickTrackRef.current = { count: nextCount, lastTime: now };
+    if (nextCount >= UNLOCK_CLICK_TARGET) {
+      setMaxUnlocked(true);
+    }
+  }
+
+  function handleDecimalChange(
+    raw: string,
+    setText: (val: string) => void,
+    field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
+  ) {
+    if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
+    setText(raw);
+    setItem((prev) => ({
+      ...prev,
+      [field]: raw === "" ? NaN : Number(raw),
+    }));
+  }
+
+  function handleDecimalBlur(
+    text: string,
+    setText: (val: string) => void,
+    field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
+  ) {
+    const parsed = Number(text);
+    if (!Number.isFinite(parsed) || parsed < 0 || text.trim() === "") {
+      setText("0.00");
+      setItem((prev) => ({ ...prev, [field]: 0 }));
       return;
     }
     const rounded = roundToTwoDecimals(parsed);
-    setPriceText(formatPrice(rounded));
-    setItem({ ...item, unitPrice: rounded });
+    setText(formatPrice(rounded));
+    setItem((prev) => ({ ...prev, [field]: rounded }));
   }
 
   function validateForm(): boolean {
     const newErrors: string[] = [];
+    const unitPrice = roundToTwoDecimals(item.unitPrice);
+    const minPrice = roundToTwoDecimals(item.minUnitPrice ?? NaN);
+    const maxPrice = roundToTwoDecimals(item.maxUnitPrice ?? NaN);
 
     if (!item.name.trim()) {
       newErrors.push("Name is required.");
     }
 
-    if (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0) {
-      newErrors.push("Enter a valid Unit Price.");
+    if (!Number.isFinite(item.unitPrice) || unitPrice <= 0) {
+      newErrors.push("Enter a valid Default Unit Price.");
     }
 
-    if (requiresAuthCredentials) {
-      if (!authUsername.trim()) {
-        newErrors.push("Authorized username is required.");
+    if (
+      !Number.isFinite(item.minUnitPrice) ||
+      !Number.isFinite(item.maxUnitPrice) ||
+      minPrice < 0 ||
+      maxPrice <= 0
+    ) {
+      newErrors.push("Enter valid Min and Max Unit Price limits.");
+    } else if (minPrice > maxPrice) {
+      newErrors.push("Min Unit Price cannot be greater than Max Unit Price.");
+    } else if (unitPrice < minPrice || unitPrice > maxPrice) {
+      newErrors.push(
+        "Default Unit Price must be between Min Unit Price and Max Unit Price.",
+      );
+    }
+
+    if (showCredentialForm) {
+      if (!isOwner && !authUsername.trim()) {
+        newErrors.push(
+          requiresOwnerOnly
+            ? "Owner username is required."
+            : "Authorized username is required.",
+        );
       }
       if (!authPassword) {
-        newErrors.push("Authorized password is required.");
+        newErrors.push(
+          isOwner || requiresOwnerOnly
+            ? "Owner password is required."
+            : "Authorized password is required.",
+        );
       }
     }
 
@@ -109,12 +219,16 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
       setUpdating(true);
 
       const payload: Record<string, unknown> = {
-        name: item.name.trim(),
+        name: isOwner ? item.name.trim() : initialItem.name.trim(),
         unitPrice: roundToTwoDecimals(item.unitPrice),
+        minUnitPrice: roundToTwoDecimals(item.minUnitPrice ?? initialMinPrice),
+        maxUnitPrice: roundToTwoDecimals(item.maxUnitPrice ?? initialMaxPrice),
       };
 
-      if (requiresAuthCredentials) {
-        payload.authUsername = authUsername.trim();
+      if (showCredentialForm) {
+        if (!isOwner) {
+          payload.authUsername = authUsername.trim();
+        }
         payload.authPassword = authPassword;
       }
 
@@ -158,6 +272,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
                   id="item-name"
                   type="text"
                   value={item.name}
+                  disabled={!isOwner}
                   onChange={(e) =>
                     setItem({
                       ...item,
@@ -168,7 +283,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
               </div>
 
               <div className="div-input">
-                <label htmlFor="item-unit-price">Unit Price:</label>
+                <label htmlFor="item-unit-price">Default Unit Price:</label>
                 <input
                   id="item-unit-price"
                   type="text"
@@ -180,9 +295,98 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
                   onFocus={(e) => e.currentTarget.select()}
                   onClick={(e) => e.currentTarget.select()}
                   onMouseUp={(e) => e.preventDefault()}
-                  onChange={handlePriceChange}
-                  onBlur={handlePriceBlur}
+                  onChange={(e) =>
+                    handleDecimalChange(
+                      e.target.value,
+                      setPriceText,
+                      "unitPrice",
+                    )
+                  }
+                  onBlur={() =>
+                    handleDecimalBlur(priceText, setPriceText, "unitPrice")
+                  }
                 />
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  columnGap: "10px",
+                }}
+              >
+                <div
+                  className="div-input"
+                  onClick={handleLockedMinClick}
+                  style={{
+                    cursor: !minUnlocked ? "pointer" : undefined,
+                  }}
+                >
+                  <label htmlFor="item-min-unit-price">Min Unit Price:</label>
+                  <input
+                    id="item-min-unit-price"
+                    type="text"
+                    inputMode="decimal"
+                    value={minPriceText}
+                    disabled={!minUnlocked}
+                    style={{
+                      pointerEvents: !minUnlocked ? "none" : undefined,
+                    }}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onClick={(e) => e.currentTarget.select()}
+                    onMouseUp={(e) => e.preventDefault()}
+                    onChange={(e) =>
+                      handleDecimalChange(
+                        e.target.value,
+                        setMinPriceText,
+                        "minUnitPrice",
+                      )
+                    }
+                    onBlur={() =>
+                      handleDecimalBlur(
+                        minPriceText,
+                        setMinPriceText,
+                        "minUnitPrice",
+                      )
+                    }
+                  />
+                </div>
+
+                <div
+                  className="div-input"
+                  onClick={handleLockedMaxClick}
+                  style={{
+                    cursor: !maxUnlocked ? "pointer" : undefined,
+                  }}
+                >
+                  <label htmlFor="item-max-unit-price">Max Unit Price:</label>
+                  <input
+                    id="item-max-unit-price"
+                    type="text"
+                    inputMode="decimal"
+                    value={maxPriceText}
+                    disabled={!maxUnlocked}
+                    style={{
+                      pointerEvents: !maxUnlocked ? "none" : undefined,
+                    }}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onClick={(e) => e.currentTarget.select()}
+                    onMouseUp={(e) => e.preventDefault()}
+                    onChange={(e) =>
+                      handleDecimalChange(
+                        e.target.value,
+                        setMaxPriceText,
+                        "maxUnitPrice",
+                      )
+                    }
+                    onBlur={() =>
+                      handleDecimalBlur(
+                        maxPriceText,
+                        setMaxPriceText,
+                        "maxUnitPrice",
+                      )
+                    }
+                  />
+                </div>
               </div>
 
               <div
@@ -214,7 +418,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
               </div>
 
               {/* AUTHORIZED CREDENTIAL FORM */}
-              {requiresAuthCredentials && (
+              {showCredentialForm && (
                 <div className="auth-credential-box">
                   <div className="auth-credential-header">
                     <ShieldCheck
@@ -226,29 +430,41 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
                     </span>
                   </div>
 
-                  <div className="div-input">
-                    <label htmlFor="auth-edit-username">Username:</label>
-                    <input
-                      id="auth-edit-username"
-                      type="text"
-                      autoComplete="off"
-                      placeholder={
-                        currentUserRole === "Manager" || isNameChanged
-                          ? "Enter Owner username"
-                          : "Enter Manager or Owner username"
-                      }
-                      value={authUsername}
-                      onChange={(e) => setAuthUsername(e.target.value)}
-                    />
-                  </div>
+                  {!isOwner && (
+                    <div className="div-input">
+                      <label htmlFor="auth-edit-username">
+                        {requiresOwnerOnly ? "Owner Username:" : "Username:"}
+                      </label>
+                      <input
+                        id="auth-edit-username"
+                        type="text"
+                        autoComplete="off"
+                        placeholder={
+                          requiresOwnerOnly
+                            ? "Enter Owner username"
+                            : "Enter Manager or Owner username"
+                        }
+                        value={authUsername}
+                        onChange={(e) => setAuthUsername(e.target.value)}
+                      />
+                    </div>
+                  )}
 
                   <div className="div-input">
-                    <label htmlFor="auth-edit-password">Password:</label>
+                    <label htmlFor="auth-edit-password">
+                      {isOwner || requiresOwnerOnly
+                        ? "Owner Password:"
+                        : "Password:"}
+                    </label>
                     <input
                       id="auth-edit-password"
                       type="password"
                       autoComplete="new-password"
-                      placeholder="Enter password"
+                      placeholder={
+                        isOwner || requiresOwnerOnly
+                          ? "Enter Owner password"
+                          : "Enter password"
+                      }
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
                     />

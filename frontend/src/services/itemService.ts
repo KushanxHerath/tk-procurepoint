@@ -23,6 +23,7 @@ export async function createSingleItem(data: Item) {
     if (axios.isAxiosError(error)) {
       console.error(error.response?.data?.message);
     }
+    throw error;
   }
 }
 

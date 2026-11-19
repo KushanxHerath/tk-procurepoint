@@ -1,6 +1,13 @@
-import { AlertCircle, CheckCircle2, AlertTriangle, X } from "lucide-react";
-import { useToastStore } from "../../stores/toastStore";
+import { AlertCircle, CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import { useToastStore, type ToastType } from "../../stores/toastStore";
 import "./ToastContainer.css";
+
+const TOAST_TITLES: Record<ToastType, string> = {
+    success: "Success",
+    warning: "Warning",
+    info: "Information",
+    error: "Error",
+};
 
 function ToastContainer() {
     const toasts = useToastStore((state) => state.toasts);
@@ -23,21 +30,30 @@ function ToastContainer() {
                 >
                     <span className="toast-icon">
                         {toast.type === "success" ? (
-                            <CheckCircle2 size={18} />
+                            <CheckCircle2 size={21} strokeWidth={1.9} />
                         ) : toast.type === "warning" ? (
-                            <AlertTriangle size={18} />
+                            <AlertTriangle size={21} strokeWidth={1.9} />
+                        ) : toast.type === "info" ? (
+                            <Info size={21} strokeWidth={1.9} />
                         ) : (
-                            <AlertCircle size={18} />
+                            <AlertCircle size={21} strokeWidth={1.9} />
                         )}
                     </span>
-                    <span className="toast-message">{toast.message}</span>
+
+                    <div className="toast-content">
+                        <span className="toast-title">
+                            {TOAST_TITLES[toast.type]}
+                        </span>
+                        <span className="toast-message">{toast.message}</span>
+                    </div>
+
                     <button
                         type="button"
                         className="toast-close"
                         aria-label="Dismiss notification"
                         onClick={() => removeToast(toast.id)}
                     >
-                        <X size={15} />
+                        <X size={16} strokeWidth={2.2} />
                     </button>
                 </div>
             ))}

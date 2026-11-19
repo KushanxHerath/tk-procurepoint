@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Select from "react-select";
+import axios from "axios";
 import isEqual from "lodash/isEqual";
 import { TableHeader } from "../../Components/TableHeader/TableHeader";
 import type { Column } from "../../Components/TableHeader/TableHeader";
@@ -17,6 +18,9 @@ import { addDraftBill, deleteDraftBill } from "../../stores/draftBills";
 import { createSingleBill } from "../../services/billService";
 import type { BillRowToCreate, BillToCreate } from "../../types/billTypes";
 import WannaUpdateDraftBillModal from "../../Modals/WannUpdateDraftBillModal/WannaUpdateDraftBillModal";
+import SaveBillModal, {
+    type SaveBillModalStatus,
+} from "../../Modals/SaveBillModal/SaveBillModal";
 import {
     floorToTwoDecimals,
     formatPhoneNumber,
@@ -24,7 +28,7 @@ import {
     roundToTwoDecimals,
 } from "../../utility/formatting";
 import { createUnifiedSelectStyles } from "../../utility/selectStyles";
-import { showErrorToast, showSuccessToast } from "../../stores/toastStore";
+import { showSuccessToast } from "../../stores/toastStore";
 
 const UNKNOWN_SUPPLIER_ID = "6aed834a6ab8f052b5c65112";
 
@@ -50,21 +54,15 @@ const columns: Column[] = [
     { colName: "Delete", width: "100px", flex: 0, alignment: "ar" },
 ];
 
-function isValidDraftRow(row: BillRowToCreate): boolean {
-    return (
-        Boolean(row.item_id) &&
-        floorToTwoDecimals(row.qty) > 0 &&
-        roundToTwoDecimals(row.billedUPrice) > 0
-    );
-}
-
 function normalizeRowsForComparison(rows: BillRowToCreate[]) {
-    return rows.filter(isValidDraftRow).map((r) => ({
-        item_id: r.item_id,
-        itemName: r.itemName,
-        qty: floorToTwoDecimals(r.qty),
-        billedUPrice: roundToTwoDecimals(r.billedUPrice),
-    }));
+    return rows
+        .filter((r) => Boolean(r.item_id))
+        .map((r) => ({
+            item_id: r.item_id,
+            itemName: r.itemName,
+            qty: floorToTwoDecimals(r.qty),
+            billedUPrice: roundToTwoDecimals(r.billedUPrice),
+        }));
 }
 
 function POB() {
@@ -75,6 +73,21 @@ function POB() {
     const { billRows } = bill;
 
     const [showUpdateModal, setShowUpdateModal] = useState(false);
+    const [saveValidationTriggered, setSaveValidationTriggered] =
+        useState(false);
+    const [saveModalState, setSaveModalState] = useState<{
+        open: boolean;
+        status: SaveBillModalStatus;
+        errors: string[];
+    }>({
+        open: false,
+        status: "loading",
+        errors: [],
+    });
+
+    // Track a version counter whenever a draft is saved/updated so comparison re-evaluates
+    const [draftSyncTick, setDraftSyncTick] = useState(0);
+
     const [isDraft, setIsDraft] = useState<boolean>(() => {
         const drafts: BillToCreate[] = JSON.parse(
             localStorage.getItem("localDraftBills") ?? "[]",
@@ -89,6 +102,7 @@ function POB() {
         setIsDraft(
             drafts.some((localBill) => localBill.billId === bill.billId),
         );
+        setSaveValidationTriggered(false);
     }, [bill.billId]);
 
     const supplierOptions = useMemo<SupplierOption[]>(() => {
@@ -131,24 +145,48 @@ function POB() {
         [billRows],
     );
 
-    const validDraftRows = useMemo(
-        () => billRows.filter(isValidDraftRow),
-        [billRows],
-    );
-
     const hasAnySelectedItem = selectedRows.length > 0;
+
+    // Check whether the current bill has any changes compared to the saved draft in localStorage
+    const isUnchangedFromDraft = useMemo(() => {
+        if (!isDraft) return false;
+        const drafts: BillToCreate[] = JSON.parse(
+            localStorage.getItem("localDraftBills") ?? "[]",
+        );
+        const savedDraft = drafts.find((d) => d.billId === bill.billId);
+        if (!savedDraft) return false;
+
+        return (
+            savedDraft.supplier_id === bill.supplier_id &&
+            savedDraft.supplierName === bill.supplierName &&
+            isEqual(
+                normalizeRowsForComparison(savedDraft.billRows),
+                normalizeRowsForComparison(billRows),
+            )
+        );
+    }, [isDraft, bill.billId, bill.supplier_id, bill.supplierName, billRows, draftSyncTick]);
+
+    const isDraftButtonDisabled =
+        !hasAnySelectedItem || (isDraft && isUnchangedFromDraft);
+
+    const draftButtonTooltip = !hasAnySelectedItem
+        ? "At least one item is needed to save as a draft"
+        : isDraft && isUnchangedFromDraft
+          ? "No changes made to update the draft"
+          : undefined;
 
     function handleSaveAsDraft() {
         const currentBill = useBillStore.getState().bill;
-        const validRows = currentBill.billRows
-            .filter(isValidDraftRow)
+        // Remove only rows where item is not selected (0.00 qty or billedUPrice can stay in drafts)
+        const rowsWithSelectedItem = currentBill.billRows
+            .filter((row) => Boolean(row.item_id))
             .map((row) => ({
                 ...row,
                 qty: floorToTwoDecimals(row.qty),
                 billedUPrice: roundToTwoDecimals(row.billedUPrice),
             }));
 
-        if (validRows.length === 0) {
+        if (rowsWithSelectedItem.length === 0) {
             useBillStore.setState({
                 bill: {
                     ...currentBill,
@@ -160,12 +198,13 @@ function POB() {
 
         const cleanedBill: BillToCreate = {
             ...currentBill,
-            billRows: validRows,
+            billRows: rowsWithSelectedItem,
         };
 
         useBillStore.setState({ bill: cleanedBill });
         addDraftBill(cleanedBill);
         setIsDraft(true);
+        setDraftSyncTick((t) => t + 1);
         showSuccessToast(
             isDraft ? "Draft bill updated." : "Invoice saved as draft.",
         );
@@ -173,26 +212,25 @@ function POB() {
 
     function createNewBill() {
         const currentBill = useBillStore.getState().bill;
-        const validRows = currentBill.billRows
-            .filter(isValidDraftRow)
+        const rowsWithSelectedItem = currentBill.billRows
+            .filter((row) => Boolean(row.item_id))
             .map((row) => ({
                 ...row,
                 qty: floorToTwoDecimals(row.qty),
                 billedUPrice: roundToTwoDecimals(row.billedUPrice),
             }));
 
-        // If no valid items are selected in the bill, do not show modal; reset directly
-        if (validRows.length === 0) {
+        if (rowsWithSelectedItem.length === 0) {
             setIsDraft(false);
+            setSaveValidationTriggered(false);
             useBillStore.setState({ bill: generateEmptyBill() });
             return;
         }
 
-        // Keep only the valid rows in store first
         useBillStore.setState({
             bill: {
                 ...currentBill,
-                billRows: validRows,
+                billRows: rowsWithSelectedItem,
             },
         });
 
@@ -202,17 +240,18 @@ function POB() {
             (saved: BillToCreate) => saved.billId === currentBill.billId,
         );
 
-        const isUnchangedFromDraft =
+        const unchanged =
             Boolean(localBill) &&
             localBill!.supplier_id === currentBill.supplier_id &&
             localBill!.supplierName === currentBill.supplierName &&
             isEqual(
                 normalizeRowsForComparison(localBill!.billRows),
-                normalizeRowsForComparison(validRows),
+                normalizeRowsForComparison(rowsWithSelectedItem),
             );
 
-        if (isUnchangedFromDraft) {
+        if (unchanged) {
             setIsDraft(false);
+            setSaveValidationTriggered(false);
             useBillStore.setState({ bill: generateEmptyBill() });
             return;
         }
@@ -221,49 +260,89 @@ function POB() {
     }
 
     async function handleSave() {
-        try {
-            const currentBill = useBillStore.getState().bill;
-            const rowsWithItems = currentBill.billRows.filter((row) =>
-                Boolean(row.item_id),
-            );
+        setSaveValidationTriggered(true);
+        const currentBill = useBillStore.getState().bill;
+        const rowsWithItems = currentBill.billRows.filter((row) =>
+            Boolean(row.item_id),
+        );
 
-            if (rowsWithItems.length === 0) {
-                useBillStore.setState({
-                    bill: {
-                        ...currentBill,
-                        billRows: [generateEmptyBillRow()],
-                    },
-                });
-                showErrorToast(
-                    "Need at least one item in the invoice to proceed.",
-                );
-                return;
-            }
-
-            // Remove unselected empty rows first
-            const normalizedRows = rowsWithItems.map((row) => ({
-                ...row,
-                qty: floorToTwoDecimals(row.qty),
-                billedUPrice: roundToTwoDecimals(row.billedUPrice),
-            }));
-
+        if (rowsWithItems.length === 0) {
             useBillStore.setState({
                 bill: {
                     ...currentBill,
-                    billRows: normalizedRows,
+                    billRows: [generateEmptyBillRow()],
                 },
             });
+            setSaveModalState({
+                open: true,
+                status: "validation-error",
+                errors: ["Need at least one item in the invoice to proceed."],
+            });
+            return;
+        }
 
-            if (normalizedRows.some((row) => row.qty <= 0)) {
-                showErrorToast("Quantity can not be 0.00");
-                return;
-            }
+        const normalizedRows = rowsWithItems.map((row) => ({
+            ...row,
+            qty: floorToTwoDecimals(row.qty),
+            billedUPrice: roundToTwoDecimals(row.billedUPrice),
+        }));
 
-            if (normalizedRows.some((row) => row.billedUPrice <= 0)) {
-                showErrorToast("Billed Unit Price can not be 0.00");
-                return;
-            }
+        useBillStore.setState({
+            bill: {
+                ...currentBill,
+                billRows: normalizedRows,
+            },
+        });
 
+        const validationErrors: string[] = [];
+
+        if (normalizedRows.some((row) => row.qty <= 0)) {
+            validationErrors.push("Qty can not be 0.00.");
+        }
+
+        if (normalizedRows.some((row) => row.billedUPrice <= 0)) {
+            validationErrors.push("Billed Unit Price can not be 0.00.");
+        }
+
+        const hasOutOfLimitPrice = normalizedRows.some((row) => {
+            if (row.billedUPrice <= 0) return false;
+            const matchedItem = items.find((it) => it._id === row.item_id);
+            if (!matchedItem) return false;
+            const hasMin =
+                typeof matchedItem.minUnitPrice === "number" &&
+                Number.isFinite(matchedItem.minUnitPrice);
+            const hasMax =
+                typeof matchedItem.maxUnitPrice === "number" &&
+                Number.isFinite(matchedItem.maxUnitPrice);
+            return (
+                (hasMin && row.billedUPrice < matchedItem.minUnitPrice!) ||
+                (hasMax && row.billedUPrice > matchedItem.maxUnitPrice!)
+            );
+        });
+
+        if (hasOutOfLimitPrice) {
+            validationErrors.push(
+                "Billed Unit Prices can not be outside the allowed item price limits.",
+            );
+        }
+
+        if (validationErrors.length > 0) {
+            setSaveModalState({
+                open: true,
+                status: "validation-error",
+                errors: validationErrors,
+            });
+            return;
+        }
+
+        // Send API request with blocking loading modal
+        setSaveModalState({
+            open: true,
+            status: "loading",
+            errors: [],
+        });
+
+        try {
             const billToSubmit: BillToCreate = {
                 ...currentBill,
                 billRows: normalizedRows,
@@ -271,16 +350,36 @@ function POB() {
 
             const result = await createSingleBill(billToSubmit);
             if (result) {
-                deleteDraftBill(billToSubmit.billId);
-                setIsDraft(false);
-                useBillStore.setState({ bill: generateEmptyBill() });
-                showSuccessToast("Invoice saved successfully.");
+                setSaveModalState({
+                    open: true,
+                    status: "success",
+                    errors: [],
+                });
             }
-        } catch (error) {
-            console.error(error);
-            showErrorToast("Failed to save invoice.");
+        } catch (err: unknown) {
+            let message = "Failed to save invoice.";
+            if (axios.isAxiosError(err)) {
+                message =
+                    err.response?.data?.message || err.message || message;
+            } else if (err instanceof Error) {
+                message = err.message;
+            }
+            setSaveModalState({
+                open: true,
+                status: "api-error",
+                errors: [message],
+            });
         }
     }
+
+    const handleSaveSuccessComplete = () => {
+        const currentBillId = useBillStore.getState().bill.billId;
+        deleteDraftBill(currentBillId);
+        setIsDraft(false);
+        setSaveValidationTriggered(false);
+        setSaveModalState({ open: false, status: "loading", errors: [] });
+        useBillStore.setState({ bill: generateEmptyBill() });
+    };
 
     const grandTotal = useMemo(() => {
         return billRows.reduce((sum, row) => {
@@ -294,28 +393,44 @@ function POB() {
 
     return (
         <>
+            {saveModalState.open && (
+                <SaveBillModal
+                    status={saveModalState.status}
+                    errors={saveModalState.errors}
+                    onClose={() =>
+                        setSaveModalState((prev) => ({ ...prev, open: false }))
+                    }
+                    onSuccessComplete={handleSaveSuccessComplete}
+                />
+            )}
+
             {showUpdateModal && (
                 <WannaUpdateDraftBillModal
+                    isDraft={isDraft}
                     onCancel={() => {
                         setShowUpdateModal(false);
                     }}
                     onNo={() => {
                         setShowUpdateModal(false);
                         setIsDraft(false);
+                        setSaveValidationTriggered(false);
                         useBillStore.setState({ bill: generateEmptyBill() });
                     }}
                     onYes={() => {
                         const currentBill = useBillStore.getState().bill;
-                        const validRows =
-                            currentBill.billRows.filter(isValidDraftRow);
-                        if (validRows.length > 0) {
+                        const rowsWithSelectedItem =
+                            currentBill.billRows.filter((r) =>
+                                Boolean(r.item_id),
+                            );
+                        if (rowsWithSelectedItem.length > 0) {
                             addDraftBill({
                                 ...currentBill,
-                                billRows: validRows,
+                                billRows: rowsWithSelectedItem,
                             });
                         }
                         setShowUpdateModal(false);
                         setIsDraft(false);
+                        setSaveValidationTriggered(false);
                         useBillStore.setState({ bill: generateEmptyBill() });
                     }}
                 />
@@ -387,14 +502,20 @@ function POB() {
 
                 <div style={{ flexGrow: 1 }}></div>
 
-                <button
-                    type="button"
-                    className="btn bo"
-                    disabled={!hasAnySelectedItem || validDraftRows.length === 0}
-                    onClick={handleSaveAsDraft}
+                <span
+                    className="pob-tooltip-wrapper"
+                    data-tooltip={draftButtonTooltip}
+                    title={draftButtonTooltip}
                 >
-                    {isDraft ? "Update Draft" : "Save as Draft"}
-                </button>
+                    <button
+                        type="button"
+                        className="btn bo"
+                        disabled={isDraftButtonDisabled}
+                        onClick={handleSaveAsDraft}
+                    >
+                        {isDraft ? "Update Draft" : "Save as Draft"}
+                    </button>
+                </span>
                 <button
                     type="button"
                     className="btn bo"
@@ -421,6 +542,7 @@ function POB() {
                         qty={billRow.qty}
                         billedUPrice={billRow.billedUPrice}
                         items={items}
+                        saveValidationTriggered={saveValidationTriggered}
                     />
                 ))}
 

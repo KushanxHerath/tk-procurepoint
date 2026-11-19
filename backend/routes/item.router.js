@@ -11,7 +11,7 @@ const {
 const { protect, authorize } = require("../middlewares/auth.middleware");
 
 //CREATE
-router.post("/", protect, authorize("Manager", "Owner"), createSingleItem);
+router.post("/", protect, authorize("Owner"), createSingleItem);
 
 //READ
 router.get(

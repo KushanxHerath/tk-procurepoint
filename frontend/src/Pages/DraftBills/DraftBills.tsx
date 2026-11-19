@@ -145,11 +145,8 @@ function DraftBills() {
 
     function saveCurrentBillToDraftIfModified() {
         const currentBill = useBillStore.getState().bill;
-        const validRows = currentBill.billRows.filter(
-            (r) =>
-                Boolean(r.item_id) &&
-                floorToTwoDecimals(r.qty) > 0 &&
-                roundToTwoDecimals(r.billedUPrice) > 0,
+        const validRows = currentBill.billRows.filter((r) =>
+            Boolean(r.item_id),
         );
 
         if (validRows.length === 0) return;

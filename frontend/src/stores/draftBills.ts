@@ -6,12 +6,7 @@ function sanitizeDraftBill(bill: BillToCreate): BillToCreate {
         ...bill,
         lastModified: new Date().toISOString(),
         billRows: bill.billRows
-            .filter(
-                (row) =>
-                    Boolean(row.item_id) &&
-                    floorToTwoDecimals(row.qty) > 0 &&
-                    roundToTwoDecimals(row.billedUPrice) > 0,
-            )
+            .filter((row) => Boolean(row.item_id))
             .map((row) => ({
                 ...row,
                 qty: floorToTwoDecimals(row.qty),

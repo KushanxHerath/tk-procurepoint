@@ -5,6 +5,8 @@ export interface Item {
   name: string;
   type: string;
   unitPrice: number;
+  minUnitPrice?: number;
+  maxUnitPrice?: number;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import {
     TableHeader,
     type Column,
@@ -8,6 +9,7 @@ import { useSupplierStore } from "../../stores/supplierStore";
 import SupplierRow from "./SupplierRow/SupplierRow";
 import type { Supplier } from "../../types/types";
 import { deleteSingleSupplierById } from "../../services/supplierService";
+import { formatPhoneNumber } from "../../utility/formatting";
 import DeleteSupplierModal from "../../Modals/DeleteSupplierModal/DeleteSupplierModal";
 import EditSupplierModal from "../../Modals/EditSupplierModal/EditSupplierModal";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
@@ -21,6 +23,7 @@ function Suppliers() {
         undefined,
     );
     const [showAddSupplierModal, setShowSupplierModal] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
     const suppliers = useSupplierStore((state) => state.suppliers);
     const syncSuppliers = useSupplierStore((state) => state.syncSuppliers);
@@ -31,6 +34,24 @@ function Suppliers() {
         { colName: "Contact no.", width: "160px", flex: 0, alignment: "ar" },
         { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
     ];
+
+    const filteredSuppliers = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) return suppliers;
+        const queryNoSpaces = query.replace(/\s+/g, "");
+
+        return suppliers.filter((s) => {
+            const rawPhone = (s.contactNo || "").replace(/\s+/g, "");
+            const formattedPhone = s.contactNo
+                ? formatPhoneNumber(s.contactNo).toLowerCase()
+                : "";
+            return (
+                s.name.toLowerCase().includes(query) ||
+                (rawPhone !== "" && rawPhone.includes(queryNoSpaces)) ||
+                (formattedPhone !== "" && formattedPhone.includes(query))
+            );
+        });
+    }, [suppliers, searchQuery]);
 
     async function handleDelete() {
         try {
@@ -71,7 +92,34 @@ function Suppliers() {
                 >
                     + Add Supplier
                 </button>
-                <div style={{ flexGrow: 1 }}></div>
+
+                <div style={{ flexGrow: 1 }} />
+
+                <div className="page-search-wrapper">
+                    <span className="page-search-icon">
+                        <Search size={16} />
+                    </span>
+                    <input
+                        type="text"
+                        className="page-search-input"
+                        placeholder="Search suppliers by name or phone no..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            className="page-search-clear"
+                            aria-label="Clear search"
+                            onClick={() => setSearchQuery("")}
+                        >
+                            <X size={14} />
+                        </button>
+                    )}
+                </div>
+
+                <div style={{ flexGrow: 1 }} />
+
                 <RefreshButton
                     onClickHandler={async () => {
                         await syncSuppliers();
@@ -81,25 +129,30 @@ function Suppliers() {
 
             <div className="container-table">
                 <TableHeader columns={columns} />
-                {suppliers.map((supplier, index) => (
-                    <SupplierRow
-                        key={supplier._id || index}
-                        rowNo={index + 1}
-                        supplier={supplier}
-                        onEditBtnPressed={(supplier: Supplier) =>
-                            setSupplierToEdit(supplier)
-                        }
-                        onDeleteBtnPressed={(supplier: Supplier) =>
-                            setSupplierToDelete(supplier)
-                        }
-                    />
-                ))}
+                {filteredSuppliers.length === 0 ? (
+                    <div className="table-empty-state">No result found</div>
+                ) : (
+                    filteredSuppliers.map((supplier, index) => (
+                        <SupplierRow
+                            key={supplier._id || index}
+                            rowNo={index + 1}
+                            supplier={supplier}
+                            onEditBtnPressed={(supplier: Supplier) =>
+                                setSupplierToEdit(supplier)
+                            }
+                            onDeleteBtnPressed={(supplier: Supplier) =>
+                                setSupplierToDelete(supplier)
+                            }
+                        />
+                    ))
+                )}
             </div>
 
             <div className="table-footer-bar">
                 <div className="table-records-count">
-                    {suppliers.length}{" "}
-                    {suppliers.length === 1 ? "supplier" : "suppliers"} found
+                    {filteredSuppliers.length}{" "}
+                    {filteredSuppliers.length === 1 ? "supplier" : "suppliers"}{" "}
+                    found
                 </div>
             </div>
         </>

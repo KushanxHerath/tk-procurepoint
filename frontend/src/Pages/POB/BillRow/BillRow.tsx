@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
+import { X } from "lucide-react";
 import "./BillRow.css";
 import type { Item } from "../../../types/types";
-import DeleteButton from "../../../Components/DeleteButton/DeleteButton";
 import {
     floorToTwoDecimals,
     formatFlooredQty,
@@ -23,6 +23,7 @@ interface BillRowProps {
     qty: number;
     billedUPrice: number;
     items: Item[];
+    saveValidationTriggered?: boolean;
 }
 
 interface ItemOption {
@@ -40,9 +41,15 @@ const itemSelectStyles = createUnifiedSelectStyles<ItemOption>({
 });
 
 const BillRow = React.memo(function BillRow(props: BillRowProps) {
-    const { rowNo, item_id, qty, billedUPrice, items } = props;
+    const {
+        rowNo,
+        item_id,
+        qty,
+        billedUPrice,
+        items,
+        saveValidationTriggered = false,
+    } = props;
 
-    // Local string state for decimal inputs so 2 decimal places ("1.00", "500.00") display on mount & blur
     const [qtyText, setQtyText] = useState<string>(() =>
         formatFlooredQty(qty),
     );
@@ -76,16 +83,56 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             }));
     }, [items]);
 
+    const selectedItem = useMemo<Item | undefined>(() => {
+        if (!item_id) return undefined;
+        return items.find((it) => it._id === item_id);
+    }, [item_id, items]);
+
     const selectedItemOption = useMemo<ItemOption | null>(() => {
         if (!item_id) return null;
         return itemOptions.find((opt) => opt.value === item_id) ?? null;
     }, [item_id, itemOptions]);
 
+    // Check price range limits on the selected item
+    const roundedPrice = roundToTwoDecimals(billedUPrice);
+    const flooredQty = floorToTwoDecimals(qty);
+
+    const hasMinLimit =
+        selectedItem !== undefined &&
+        typeof selectedItem.minUnitPrice === "number" &&
+        Number.isFinite(selectedItem.minUnitPrice);
+    const hasMaxLimit =
+        selectedItem !== undefined &&
+        typeof selectedItem.maxUnitPrice === "number" &&
+        Number.isFinite(selectedItem.maxUnitPrice);
+
+    const isOutOfPriceRange =
+        Boolean(item_id) &&
+        ((hasMinLimit && roundedPrice < selectedItem!.minUnitPrice!) ||
+            (hasMaxLimit && roundedPrice > selectedItem!.maxUnitPrice!));
+
+    const isQtyInvalid =
+        Boolean(item_id) && saveValidationTriggered && flooredQty <= 0;
+
+    const isPriceInvalid =
+        Boolean(item_id) &&
+        ((roundedPrice > 0 && isOutOfPriceRange) ||
+            (saveValidationTriggered &&
+                (roundedPrice <= 0 || isOutOfPriceRange)));
+
+    const priceTooltip = useMemo(() => {
+        if (!item_id) return undefined;
+        if (hasMinLimit && hasMaxLimit) {
+            return `Allowed range: ${formatPrice(selectedItem!.minUnitPrice!)} - ${formatPrice(selectedItem!.maxUnitPrice!)}`;
+        }
+        return undefined;
+    }, [item_id, hasMinLimit, hasMaxLimit, selectedItem]);
+
     function handleSelectItem(option: ItemOption | null) {
         if (!option) return;
 
-        const roundedPrice = roundToTwoDecimals(option.unitPrice);
-        setPriceText(formatPrice(roundedPrice));
+        const nextPrice = roundToTwoDecimals(option.unitPrice);
+        setPriceText(formatPrice(nextPrice));
 
         useBillStore.setState((state) => {
             const updatedRows = state.bill.billRows.map((billRow, index) =>
@@ -94,13 +141,12 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                           ...billRow,
                           item_id: option.value,
                           itemName: option.name,
-                          billedUPrice: roundedPrice,
+                          billedUPrice: nextPrice,
                           qty: floorToTwoDecimals(billRow.qty),
                       }
                     : billRow,
             );
 
-            // Auto-append a new empty Bill Row if the bottom row is no longer empty
             const lastRow = updatedRows[updatedRows.length - 1];
             const shouldAppendEmpty = Boolean(lastRow && lastRow.item_id);
 
@@ -202,8 +248,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         });
     }
 
-    const total =
-        floorToTwoDecimals(qty) * roundToTwoDecimals(billedUPrice);
+    const total = flooredQty * roundedPrice;
 
     return (
         <div className="container-tr">
@@ -238,10 +283,13 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 <input
-                    className="bill-row-input"
+                    className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
                     type="text"
                     inputMode="decimal"
                     value={qtyText}
+                    title={
+                        isQtyInvalid ? "Quantity can not be 0.00" : undefined
+                    }
                     data-row={rowNo}
                     onFocus={(e) => {
                         qtyFocusedRef.current = true;
@@ -256,11 +304,12 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 <input
-                    className="bill-row-input"
+                    className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
                     type="text"
                     inputMode="decimal"
                     value={priceText}
                     disabled={!item_id}
+                    title={priceTooltip}
                     onFocus={(e) => {
                         priceFocusedRef.current = true;
                         e.currentTarget.select();
@@ -277,7 +326,15 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>
-                <DeleteButton onClickFunction={deleteRow} />
+                <button
+                    type="button"
+                    className="bill-row-remove-btn"
+                    aria-label="Remove row"
+                    title="Remove row"
+                    onClick={deleteRow}
+                >
+                    <X size={15} strokeWidth={2.3} />
+                </button>
             </div>
         </div>
     );

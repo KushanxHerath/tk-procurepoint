@@ -9,6 +9,45 @@ const User = require("../models/user.model");
 // CREATE
 async function createSingleItem(req, res) {
     try {
+        const unitPrice = Number(req.body.unitPrice);
+        const minUnitPrice = Number(req.body.minUnitPrice);
+        const maxUnitPrice = Number(req.body.maxUnitPrice);
+
+        if (
+            !Number.isFinite(unitPrice) ||
+            !Number.isFinite(minUnitPrice) ||
+            !Number.isFinite(maxUnitPrice)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message:
+                    "Default Unit Price, Min Unit Price, and Max Unit Price must be valid numbers.",
+            });
+        }
+
+        if (minUnitPrice < 0 || maxUnitPrice <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Price limits must be greater than zero.",
+            });
+        }
+
+        if (minUnitPrice > maxUnitPrice) {
+            return res.status(400).json({
+                success: false,
+                message:
+                    "Min Unit Price cannot be greater than Max Unit Price.",
+            });
+        }
+
+        if (unitPrice < minUnitPrice || unitPrice > maxUnitPrice) {
+            return res.status(400).json({
+                success: false,
+                message:
+                    "Default Unit Price must be between Min Unit Price and Max Unit Price.",
+            });
+        }
+
         const counter = await Counter.findOneAndUpdate(
             { name: "ItemCode" },
             { $inc: { value: 1 } },
@@ -24,6 +63,9 @@ async function createSingleItem(req, res) {
 
         const newItem = await Item.create({
             ...req.body,
+            unitPrice,
+            minUnitPrice,
+            maxUnitPrice,
             code: counter.value,
         });
 
@@ -121,17 +163,52 @@ async function updateSingleItembyId(req, res) {
             typeof updatePayload.name === "string" &&
             updatePayload.name.trim() !== existingItem.name.trim();
 
+        const isMinChanged =
+            updatePayload.minUnitPrice !== undefined &&
+            Number(updatePayload.minUnitPrice) !==
+                Number(existingItem.minUnitPrice ?? 0);
+
+        const isMaxChanged =
+            updatePayload.maxUnitPrice !== undefined &&
+            Number(updatePayload.maxUnitPrice) !==
+                Number(existingItem.maxUnitPrice ?? 0);
+
+        const isMinMaxChanged = isMinChanged || isMaxChanged;
+
         const currentRole = req.user?.role;
 
+        if (currentRole !== "Owner" && isNameChanged) {
+            return res.status(403).json({
+                success: false,
+                message: "Only an Owner can edit an item's name.",
+            });
+        }
+
         if (currentRole === "Owner") {
-            // Owner can edit both name and unitPrice directly
+            if (!authPassword) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Owner password is required to update an item.",
+                });
+            }
+
+            const ownerUser = await User.findById(req.user._id);
+            if (
+                !ownerUser ||
+                !(await ownerUser.matchPassword(String(authPassword)))
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Invalid Owner password.",
+                });
+            }
         } else if (currentRole === "Manager") {
-            if (isNameChanged) {
+            if (isMinMaxChanged) {
                 if (!authUsername || !authPassword) {
                     return res.status(401).json({
                         success: false,
                         message:
-                            "Owner credentials are required to change the name of an item.",
+                            "Owner credentials are required to update Min or Max Unit Price.",
                     });
                 }
 
@@ -153,16 +230,16 @@ async function updateSingleItembyId(req, res) {
                     return res.status(403).json({
                         success: false,
                         message:
-                            "Access denied! Only an Owner can authorize changing an item's name.",
+                            "Access denied! Only an Owner can authorize updating Min or Max Unit Price.",
                     });
                 }
             }
         } else {
             // Cashier
-            const allowedRoles = isNameChanged
+            const allowedRoles = isMinMaxChanged
                 ? ["Owner"]
                 : ["Manager", "Owner"];
-            const roleLabel = isNameChanged ? "Owner" : "Manager or Owner";
+            const roleLabel = isMinMaxChanged ? "Owner" : "Manager or Owner";
 
             if (!authUsername || !authPassword) {
                 return res.status(401).json({
@@ -189,6 +266,54 @@ async function updateSingleItembyId(req, res) {
                 return res.status(403).json({
                     success: false,
                     message: `Access denied! Provided credentials do not belong to an authorized ${roleLabel}.`,
+                });
+            }
+        }
+
+        // Validate unitPrice, minUnitPrice, maxUnitPrice limits
+        const finalUnitPrice =
+            updatePayload.unitPrice !== undefined
+                ? Number(updatePayload.unitPrice)
+                : Number(existingItem.unitPrice);
+        const finalMin =
+            updatePayload.minUnitPrice !== undefined
+                ? Number(updatePayload.minUnitPrice)
+                : existingItem.minUnitPrice !== undefined &&
+                    existingItem.minUnitPrice !== null
+                  ? Number(existingItem.minUnitPrice)
+                  : undefined;
+        const finalMax =
+            updatePayload.maxUnitPrice !== undefined
+                ? Number(updatePayload.maxUnitPrice)
+                : existingItem.maxUnitPrice !== undefined &&
+                    existingItem.maxUnitPrice !== null
+                  ? Number(existingItem.maxUnitPrice)
+                  : undefined;
+
+        if (
+            finalMin !== undefined &&
+            finalMax !== undefined &&
+            Number.isFinite(finalMin) &&
+            Number.isFinite(finalMax)
+        ) {
+            if (finalMin < 0 || finalMax <= 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Price limits must be greater than zero.",
+                });
+            }
+            if (finalMin > finalMax) {
+                return res.status(400).json({
+                    success: false,
+                    message:
+                        "Min Unit Price cannot be greater than Max Unit Price.",
+                });
+            }
+            if (finalUnitPrice < finalMin || finalUnitPrice > finalMax) {
+                return res.status(400).json({
+                    success: false,
+                    message:
+                        "Default Unit Price must be between Min Unit Price and Max Unit Price.",
                 });
             }
         }

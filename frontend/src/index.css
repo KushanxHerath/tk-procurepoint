@@ -212,6 +212,84 @@ button.danger:disabled,
     color: #8b7d75;
 }
 
+/* ---------- Centered Search Box for Items & Suppliers ---------- */
+.page-search-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 340px;
+    max-width: 100%;
+}
+
+.page-search-icon {
+    position: absolute;
+    left: 11px;
+    color: #8b7d75;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+}
+
+.page-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 32px 0 34px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3b322b;
+    background-color: #f5f5f5;
+    border: 1px solid #b9b9b9;
+    border-radius: 6px;
+    outline: none;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.page-search-input:hover {
+    border-color: #8f8f8f;
+}
+
+.page-search-input:focus {
+    background-color: #ffffff;
+    border-color: #fd6100;
+    box-shadow: 0 0 0 3px rgba(253, 97, 0, 0.15);
+}
+
+.page-search-clear {
+    position: absolute;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: #8b7d75;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.page-search-clear:hover {
+    color: #fd6100;
+    background-color: #fff7e9;
+}
+
+.table-empty-state {
+    flex: 1;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8b7d75;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 32px;
+}
+
 .al {
     justify-content: flex-start;
 }
