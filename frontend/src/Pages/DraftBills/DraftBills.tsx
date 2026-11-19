@@ -34,6 +34,7 @@ interface DraftBillRowProps {
     billId: string;
     billRows: BillRowToCreate[];
     supplierName: string;
+    createdOn?: string;
     lastModified?: string;
     items: Item[];
     onEditRow: (billId: string) => void;
@@ -67,7 +68,7 @@ function DraftBillRow(props: DraftBillRowProps) {
             </div>
             <div
                 className="row al mono"
-                style={{ width: "160px", flexGrow: 0 }}
+                style={{ width: "155px", flexGrow: 0 }}
             >
                 {props.billId}
             </div>
@@ -97,10 +98,16 @@ function DraftBillRow(props: DraftBillRowProps) {
                     {description}
                 </span>
             </div>
-            <div className="row ar" style={{ width: "180px", flexGrow: 0 }}>
-                {formatDraftLastModified(props.lastModified, props.billId)}
+            <div className="row ar" style={{ width: "175px", flexGrow: 0 }}>
+                {formatDraftLastModified(props.createdOn, props.billId)}
             </div>
-            <div className="row ar" style={{ width: "180px", flexGrow: 0 }}>
+            <div className="row ar" style={{ width: "175px", flexGrow: 0 }}>
+                {formatDraftLastModified(
+                    props.lastModified || props.createdOn,
+                    props.billId,
+                )}
+            </div>
+            <div className="row ar" style={{ width: "160px", flexGrow: 0 }}>
                 {formatPrice(
                     props.billRows.reduce(
                         (sum, row) =>
@@ -111,7 +118,7 @@ function DraftBillRow(props: DraftBillRowProps) {
                     ),
                 )}
             </div>
-            <div className="row ac" style={{ width: "160px", flexGrow: 0 }}>
+            <div className="row ac" style={{ width: "150px", flexGrow: 0 }}>
                 <EditButton
                     onClickFunction={() => props.onEditRow(props.billId)}
                 />
@@ -135,12 +142,13 @@ function DraftBills() {
 
     const columns: Column[] = [
         { colName: "No.", width: "65px", flex: 0, alignment: "al" },
-        { colName: "ID", width: "160px", flex: 0, alignment: "al" },
+        { colName: "ID", width: "155px", flex: 0, alignment: "al" },
         { colName: "Supplier", width: "160px", flex: 0, alignment: "al" },
         { colName: "Items", width: "200px", flex: 1, alignment: "al" },
-        { colName: "Last Modified", width: "180px", flex: 0, alignment: "ar" },
-        { colName: "Total", width: "180px", flex: 0, alignment: "ar" },
-        { colName: "Edit / Delete", width: "160px", flex: 0, alignment: "ac" },
+        { colName: "Created On", width: "175px", flex: 0, alignment: "ar" },
+        { colName: "Last Modified", width: "175px", flex: 0, alignment: "ar" },
+        { colName: "Total", width: "160px", flex: 0, alignment: "ar" },
+        { colName: "Edit / Delete", width: "150px", flex: 0, alignment: "ac" },
     ];
 
     function saveCurrentBillToDraftIfModified() {
@@ -184,7 +192,6 @@ function DraftBills() {
         setDraftBills(getAllDraftBills());
         setBillToDelete(undefined);
 
-        // If the deleted draft bill was currently active in POB, reset POB to a new empty bill
         if (useBillStore.getState().bill.billId === billId) {
             useBillStore.setState({ bill: generateEmptyBill() });
         }
@@ -240,6 +247,7 @@ function DraftBills() {
                         billId={bill.billId}
                         billRows={bill.billRows}
                         supplierName={bill.supplierName}
+                        createdOn={bill.createdOn}
                         lastModified={bill.lastModified}
                         onDeleteRow={(id) =>
                             setBillToDelete(

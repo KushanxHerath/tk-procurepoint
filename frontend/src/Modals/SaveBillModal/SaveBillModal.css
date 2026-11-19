@@ -166,14 +166,14 @@
     height: 100%;
     background-color: #16a34a;
     width: 0%;
-    animation: sbm-progress-fill 0.6s linear forwards;
+    animation: sbm-progress-fill 1.6s linear forwards;
 }
 
 .sbm-progress-fill--red {
     height: 100%;
     background-color: #dc2626;
     width: 0%;
-    animation: sbm-progress-fill 1s linear forwards;
+    animation: sbm-progress-fill 4s linear forwards;
 }
 
 @keyframes sbm-spin {

@@ -81,7 +81,7 @@ const sameDateOrNull = (a: Date | null, b: Date | null) =>
 const getMaxYear = () => Math.max(new Date().getFullYear(), MIN_YEAR);
 
 const formatDisplay = (d: Date) =>
-    `${pad(d.getFullYear() % 100)} ${MONTHS[d.getMonth()]} ${pad(d.getDate())}`;
+    `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${pad(d.getFullYear() % 100)}`;
 
 function toDraft(v: DateRangeValue): Draft {
     if (v.type === "all" || !v.start) return { start: null, end: null };

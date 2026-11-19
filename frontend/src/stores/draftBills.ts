@@ -1,10 +1,15 @@
 import type { BillToCreate } from "../types/billTypes";
 import { floorToTwoDecimals, roundToTwoDecimals } from "../utility/formatting";
 
-function sanitizeDraftBill(bill: BillToCreate): BillToCreate {
+function sanitizeDraftBill(
+    bill: BillToCreate,
+    existingCreatedOn?: string,
+): BillToCreate {
+    const now = new Date().toISOString();
     return {
         ...bill,
-        lastModified: new Date().toISOString(),
+        createdOn: existingCreatedOn || bill.createdOn || now,
+        lastModified: now,
         billRows: bill.billRows
             .filter((row) => Boolean(row.item_id))
             .map((row) => ({
@@ -16,20 +21,20 @@ function sanitizeDraftBill(bill: BillToCreate): BillToCreate {
 }
 
 export function addDraftBill(newDraftBill: BillToCreate) {
-    const sanitized = sanitizeDraftBill(newDraftBill);
-    if (sanitized.billRows.length === 0) {
-        return;
-    }
-
     const localDraftBills: BillToCreate[] = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
 
-    const exists = localDraftBills.some(
-        (draftBill) => draftBill.billId === sanitized.billId,
+    const existing = localDraftBills.find(
+        (draftBill) => draftBill.billId === newDraftBill.billId,
     );
 
-    const updatedList = exists
+    const sanitized = sanitizeDraftBill(newDraftBill, existing?.createdOn);
+    if (sanitized.billRows.length === 0) {
+        return;
+    }
+
+    const updatedList = existing
         ? localDraftBills.map((draftBill) =>
               draftBill.billId === sanitized.billId ? sanitized : draftBill,
           )

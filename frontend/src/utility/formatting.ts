@@ -20,7 +20,7 @@ export function formatDate(dateString: string): string {
         .toUpperCase();
 
     const year = new Intl.DateTimeFormat("en-US", {
-        year: "numeric",
+        year: "2-digit",
         timeZone: "Asia/Colombo",
     }).format(date);
 
@@ -35,27 +35,7 @@ export function formatDate(dateString: string): string {
 }
 
 export function formatBillHistoryDate(dateString: string): string {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "";
-
-    const year = new Intl.DateTimeFormat("en-US", {
-        year: "2-digit",
-        timeZone: "Asia/Colombo",
-    }).format(date);
-
-    const month = new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        timeZone: "Asia/Colombo",
-    })
-        .format(date)
-        .toUpperCase();
-
-    const day = new Intl.DateTimeFormat("en-US", {
-        day: "2-digit",
-        timeZone: "Asia/Colombo",
-    }).format(date);
-
-    return `${year} ${month} ${day}`;
+    return formatDate(dateString);
 }
 
 export function formatItemCode(number: number): string {
@@ -160,30 +140,16 @@ export function formatDraftLastModified(
     fallbackBillId?: string,
 ): string {
     if (dateString) {
-        const date = new Date(dateString);
-        if (!isNaN(date.getTime())) {
-            const day = new Intl.DateTimeFormat("en-US", {
-                day: "2-digit",
-                timeZone: "Asia/Colombo",
-            }).format(date);
-
-            const month = new Intl.DateTimeFormat("en-US", {
-                month: "short",
-                timeZone: "Asia/Colombo",
-            })
-                .format(date)
-                .toUpperCase();
-
-            const year = new Intl.DateTimeFormat("en-US", {
-                year: "2-digit",
-                timeZone: "Asia/Colombo",
-            }).format(date);
-
-            return `${day} ${month} ${year}`;
-        }
+        const formatted = formatDate(dateString);
+        if (formatted) return formatted;
     }
 
-    return fallbackBillId ? decodeBillDate(fallbackBillId) : "";
+    if (fallbackBillId) {
+        const decoded = decodeBillDate(fallbackBillId);
+        return decoded ? `${decoded} 00:00` : "";
+    }
+
+    return "";
 }
 
 export function formatPhoneNumber(phone: string): string {

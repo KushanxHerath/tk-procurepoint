@@ -41,14 +41,7 @@ const itemSelectStyles = createUnifiedSelectStyles<ItemOption>({
 });
 
 const BillRow = React.memo(function BillRow(props: BillRowProps) {
-    const {
-        rowNo,
-        item_id,
-        qty,
-        billedUPrice,
-        items,
-        saveValidationTriggered = false,
-    } = props;
+    const { rowNo, item_id, qty, billedUPrice, items } = props;
 
     const [qtyText, setQtyText] = useState<string>(() =>
         formatFlooredQty(qty),
@@ -93,7 +86,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         return itemOptions.find((opt) => opt.value === item_id) ?? null;
     }, [item_id, itemOptions]);
 
-    // Check price range limits on the selected item
+    // Check price range limits and 0.00 values
     const roundedPrice = roundToTwoDecimals(billedUPrice);
     const flooredQty = floorToTwoDecimals(qty);
 
@@ -111,14 +104,9 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         ((hasMinLimit && roundedPrice < selectedItem!.minUnitPrice!) ||
             (hasMaxLimit && roundedPrice > selectedItem!.maxUnitPrice!));
 
-    const isQtyInvalid =
-        Boolean(item_id) && saveValidationTriggered && flooredQty <= 0;
-
-    const isPriceInvalid =
-        Boolean(item_id) &&
-        ((roundedPrice > 0 && isOutOfPriceRange) ||
-            (saveValidationTriggered &&
-                (roundedPrice <= 0 || isOutOfPriceRange)));
+    // POB #3: Having 0.00 value for qty or billedUPrice always applies danger styles
+    const isQtyInvalid = flooredQty <= 0;
+    const isPriceInvalid = roundedPrice <= 0 || isOutOfPriceRange;
 
     const priceTooltip = useMemo(() => {
         if (!item_id) return undefined;
@@ -282,43 +270,51 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-                <input
-                    className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={qtyText}
-                    title={
+                <span
+                    className="bill-row-tooltip-wrap"
+                    data-danger-tooltip={
                         isQtyInvalid ? "Quantity can not be 0.00" : undefined
                     }
-                    data-row={rowNo}
-                    onFocus={(e) => {
-                        qtyFocusedRef.current = true;
-                        e.currentTarget.select();
-                    }}
-                    onClick={(e) => e.currentTarget.select()}
-                    onMouseUp={(e) => e.preventDefault()}
-                    onChange={handleQtyChange}
-                    onBlur={handleQtyBlur}
-                />
+                >
+                    <input
+                        className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={qtyText}
+                        data-row={rowNo}
+                        onFocus={(e) => {
+                            qtyFocusedRef.current = true;
+                            e.currentTarget.select();
+                        }}
+                        onClick={(e) => e.currentTarget.select()}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={handleQtyChange}
+                        onBlur={handleQtyBlur}
+                    />
+                </span>
             </div>
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-                <input
-                    className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={priceText}
-                    disabled={!item_id}
-                    title={priceTooltip}
-                    onFocus={(e) => {
-                        priceFocusedRef.current = true;
-                        e.currentTarget.select();
-                    }}
-                    onClick={(e) => e.currentTarget.select()}
-                    onMouseUp={(e) => e.preventDefault()}
-                    onChange={handlePriceChange}
-                    onBlur={handlePriceBlur}
-                />
+                <span
+                    className="bill-row-tooltip-wrap"
+                    data-danger-tooltip={priceTooltip}
+                >
+                    <input
+                        className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={priceText}
+                        disabled={!item_id}
+                        onFocus={(e) => {
+                            priceFocusedRef.current = true;
+                            e.currentTarget.select();
+                        }}
+                        onClick={(e) => e.currentTarget.select()}
+                        onMouseUp={(e) => e.preventDefault()}
+                        onChange={handlePriceChange}
+                        onBlur={handlePriceBlur}
+                    />
+                </span>
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "200px" }}>

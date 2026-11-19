@@ -26,14 +26,14 @@ function SaveBillModal({
         if (status === "success") {
             const timer = setTimeout(() => {
                 onSuccessComplete();
-            }, 600);
+            }, 1600);
             return () => clearTimeout(timer);
         }
 
         if (status === "validation-error") {
             const timer = setTimeout(() => {
                 onClose();
-            }, 1000);
+            }, 4000);
             return () => clearTimeout(timer);
         }
     }, [status, onClose, onSuccessComplete]);

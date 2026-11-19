@@ -11,6 +11,7 @@ export interface BillToCreate {
     supplier_id: string;
     supplierName: string;
     billRows: BillRowToCreate[];
+    createdOn?: string;
     lastModified?: string;
 }
 

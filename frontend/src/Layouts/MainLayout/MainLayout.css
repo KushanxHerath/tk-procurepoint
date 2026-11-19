@@ -1,172 +1,108 @@
 .layout-wrapper {
     height: 100vh;
+    width: 100vw;
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    background-color: #ffffff;
 }
 
-.grid-main-layout {
-    display: grid;
-    grid-template-columns: 250px 1fr;
-    height: calc(100vh - 80px);
-    overflow: hidden;
-    transition: grid-template-columns 0.22s ease;
-}
-
-.grid-main-layout.collapsed {
-    grid-template-columns: 72px 1fr;
-}
-
-.grid-main-layout .div-sidebar {
+/* --- TOP NAVIGATION BAR WITH TABS --- */
+.top-navbar {
     background-color: #fafafa;
-    height: calc(100vh - 80px);
-    border-right: 1px solid #f0ebe6;
-    overflow: hidden;
-}
-
-.div-sidebar .top-margin {
-    /* background-color: lightblue; */
-    padding: 10px;
-}
-
-/* --- මෙන්න මේ ටික තමයි වෙනස් කළේ --- */
-
-.div-sidebar .top-margin .div-click {
+    border-top: 1px solid #f2e4d3;
+    border-bottom: 1px solid #e6dcd3;
+    padding: 0 5%;
+    flex-shrink: 0;
     display: flex;
-    justify-content: flex-end;
+    align-items: stretch;
 }
 
-.div-sidebar.collapsed .top-margin .div-click {
-    justify-content: center;
+.top-nav-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: auto;
 }
 
-.div-sidebar .top-margin .div-click button.sidebar-toggle-btn {
-    font-size: 22px;
-    font-weight: 600;
-    color: #FD6100;
-    border: 1px solid transparent;
-    background-color: transparent;
-    width: 34px;
-    height: 34px;
-    border-radius: 6px;
+.top-nav-tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.div-sidebar .top-margin .div-click button.sidebar-toggle-btn:hover {
-    background-color: #fff7e9;
-    border-color: #fde2cf;
-}
-
-/* ----------------------------------- */
-
-.div-sidebar .top-margin .div-u {
-    width: 100%;
-    height: 1px;
-    background-color: #FD6100;
-    margin-top: 5px; /* Button එකට යටින් පොඩි ඉඩක් තියන්න මේක එකතු කළා */
-}
-
-.link-nav{
-    width: 100%;
-    padding: 10px;
-    padding-right: 0px;
-    border: none;
-    display: flex;
-    align-items: center;
-    font-size: 18px;
+    gap: 8px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 500;
     color: #8B7D75;
-    background-color: transparent;
-    position: relative;
-    white-space: nowrap;
-    transition: background-color 0.15s ease, color 0.15s ease;
     text-decoration: none;
+    white-space: nowrap;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
-.link-nav:hover {
+.top-nav-tab:hover {
     background-color: #fff7e9;
+    color: #3b322b;
 }
 
-.link-nav img{
-    height: 40px;
-    width: 40px;
-    margin-right: 8px;
+.top-nav-tab img {
+    height: 24px;
+    width: 24px;
     flex-shrink: 0;
+    object-fit: contain;
 }
 
-.div-sidebar.collapsed .link-nav {
-    justify-content: center;
-    padding: 10px 0;
-}
-
-.div-sidebar.collapsed .link-nav img {
-    margin-right: 0;
-}
-
-.div-sidebar.collapsed .link-nav span {
+.top-nav-tab .top-nav-indicator {
     display: none;
-}
-
-.div-sidebar.collapsed .link-nav .div-selected {
     position: absolute;
+    left: 0;
     right: 0;
+    bottom: 0;
+    height: 3px;
+    background-color: #FD6100;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
 }
 
-.link-nav .div-selected{
-    display: none;
+.top-nav-tab.active {
+    background-color: #fff7e9;
+    color: #FD6100;
 }
 
-.link-nav.active .div-selected{
+.top-nav-tab.active span {
+    font-weight: 600;
+    color: #FD6100;
+}
+
+.top-nav-tab.active .top-nav-indicator {
     display: block;
 }
 
-.link-nav.active span{
-    font-weight: 500;
-    color: #FD6100;
-}
-
-.div-selected {
-    width: 5px;
-    height: 20px;
-    background-color: #FD6100;
-    margin-left: auto;
-
-    border-top-left-radius: 5px;
-    border-bottom-left-radius: 5px;
-}
-
-.div-nav-bt.selected button{
-    color: #FD6100;
-}
-
-.div-nav-bt.selected button span{
-    font-weight: 500;
-}
-
-
 /* --- CONTENT DIV --- */
-.div-content{
-    padding: 28px 40px 24px 40px;
-    height: calc(100vh - 80px);
+.div-content {
+    padding: 20px 5% 22px 5%;
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
-.h1-page{
+.h1-page {
     font-weight: 600;
-    font-size: 32px;
+    font-size: 28px;
     flex-shrink: 0;
 }
 
-.div-content .div-u{
+.div-content .div-u {
     width: 100%;
     height: 1px;
     background-color: #FD6100;
-    margin-top: 14px;
-    margin-bottom: 16px;
+    margin-top: 10px;
+    margin-bottom: 14px;
     flex-shrink: 0;
 }
 

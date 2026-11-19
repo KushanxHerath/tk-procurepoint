@@ -52,7 +52,7 @@ const SORT_OPTIONS: SortOptionItem[] = [
 const TABLE_COLUMNS: Column[] = [
     { colName: "No.", width: "65px", flex: 0, alignment: "al" },
     { colName: "Bill Id", width: "160px", flex: 0, alignment: "al" },
-    { colName: "Date", width: "130px", flex: 0, alignment: "al" },
+    { colName: "Paid on", width: "165px", flex: 0, alignment: "al" },
     { colName: "Supplier", width: "190px", flex: 0, alignment: "al" },
     { colName: "Items", width: "220px", flex: 1, alignment: "al" },
     {
