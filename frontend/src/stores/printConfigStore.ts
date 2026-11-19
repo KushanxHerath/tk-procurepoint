@@ -131,7 +131,13 @@ export const usePrintConfigStore = create<PrintConfigState>((set, get) => {
         printInvoice: async (bill, options = {}) => {
             const { selectedFormatId, selectedPrinter } = get();
             const format = getInvoiceFormatById(selectedFormatId);
-            const loggedInName = useAuthStore.getState().user?.name;
+            const authUser = useAuthStore.getState().user;
+            const loggedInName = authUser
+                ? [authUser.firstName, authUser.lastName]
+                      .filter(Boolean)
+                      .join(" ")
+                      .trim() || authUser.username
+                : undefined;
             const enrichedBill: PrintableInvoiceData = {
                 ...bill,
                 cashierName: bill.cashierName || loggedInName || undefined,

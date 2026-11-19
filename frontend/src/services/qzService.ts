@@ -212,6 +212,7 @@ export async function printHtmlViaQzTray(
         copies: 1,
         density: 450,
         duplex: false,
+        encoding: "UTF-8",
         interpolation: "nearest-neighbor",
         jobName: "TK ProcurePoint Invoice",
         margins: { top: 0, right: 0, bottom: 0, left: 0 },

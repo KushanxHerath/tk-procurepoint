@@ -106,7 +106,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         padding: 0;
     }
     body {
-        font-family: "Poppins", "Noto Sans Sinhala", "Segoe UI", Arial, sans-serif;
+        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", "Poppins", "Segoe UI", Arial, sans-serif;
         color: #111111;
         background: #ffffff;
         width: 74mm;
@@ -368,7 +368,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         padding: 0;
     }
     body {
-        font-family: "Poppins", "Noto Sans Sinhala", "Segoe UI", Arial, sans-serif;
+        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", "Poppins", "Segoe UI", Arial, sans-serif;
         color: #1a1a1a;
         background: #ffffff;
         max-width: 720px;
