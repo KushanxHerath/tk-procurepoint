@@ -1,31 +1,67 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
+const USERNAME_REGEX = /^[a-z0-9.-]+$/;
+
 const userSchema = new mongoose.Schema(
   {
-    username: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
+    firstName: {
+      type: String,
+      required: [true, "First name is required."],
+      trim: true,
+    },
+    lastName: {
+      type: String,
+      required: [true, "Last name is required."],
+      trim: true,
+    },
+    username: {
+      type: String,
+      required: [true, "Username is required."],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      validate: {
+        validator: function (v) {
+          return USERNAME_REGEX.test(v);
+        },
+        message:
+          "Username can only contain lowercase letters (a-z), numbers (0-9), '-' and '.'.",
+      },
+    },
+    password: {
+      type: String,
+      required: [true, "Password is required."],
+    },
     role: {
       type: String,
       enum: ["Cashier", "Manager", "Owner"],
-      required: [true, "User Role is required"],
+      required: [true, "User Role is required."],
+    },
+    avatar: {
+      type: String,
+      default: "user.webp",
+      trim: true,
+    },
+    memberSince: {
+      type: Date,
+      default: Date.now,
     },
   },
   { timestamps: true },
 );
-// next argument එක අයින් කරන්න!
+
 userSchema.pre("save", async function () {
-  // 1. Password එක modify වෙලා නැත්නම් මොකුත් කරන්න එපා
+  if (this.username) {
+    this.username = this.username.trim().toLowerCase();
+  }
+
   if (!this.isModified("password")) {
     return;
   }
 
-  // 2. Hash කරන්න
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  
-  // Mongoose Middleware වල async function එකක් නම්, 
-  // return එකක් ඕනේ නැහැ, function එක ඉවර වුණාම එයා දන්නවා වැඩේ හරි කියලා.
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword) {
@@ -34,7 +70,7 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 
 userSchema.methods.toJSON = function () {
   const user = this.toObject();
-  delete user.password; // password එක අනිවාර්යයෙන්ම මකනවා
+  delete user.password;
   return user;
 };
 

@@ -13,6 +13,10 @@ import Suppliers from "./Pages/Suppliers/Suppliers";
 import PurchaseHistory from "./Pages/PurchaseHistory/PurchaseHistory";
 import ViewBill from "./Pages/ViewBill/ViewBill";
 import Login from "./Pages/Login/Login";
+import Profile from "./Pages/Profile/Profile";
+import ConfigurationsLayout from "./Pages/Configurations/ConfigurationsLayout";
+import PrintingConfig from "./Pages/Configurations/PrintingConfig/PrintingConfig";
+import ManageAdmins from "./Pages/Configurations/ManageAdmins/ManageAdmins";
 import ToastContainer from "./Components/ToastContainer/ToastContainer";
 import { useEffect } from "react";
 import { useItemStore } from "./stores/itemStore";
@@ -65,6 +69,33 @@ export default function App() {
                         path="/purchase-history"
                         element={<PurchaseHistory />}
                     />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route
+                        path="/configurations"
+                        element={<ConfigurationsLayout />}
+                    >
+                        <Route
+                            index
+                            element={
+                                <Navigate
+                                    to="/configurations/printing-config"
+                                    replace
+                                />
+                            }
+                        />
+                        <Route
+                            path="printing-config"
+                            element={<PrintingConfig />}
+                        />
+                        <Route
+                            path="manage-admins"
+                            element={<ManageAdmins />}
+                        />
+                        <Route
+                            path="manage-staff"
+                            element={<ManageAdmins />}
+                        />
+                    </Route>
                     <Route path="/view-bill" element={<ViewBill />} />
                     <Route path="/view-bill/:billId" element={<ViewBill />} />
                     <Route path="/test" element={<TestPage />} />

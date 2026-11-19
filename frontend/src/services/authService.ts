@@ -1,3 +1,5 @@
+import type { User } from "../types/types";
+
 const API_URL = "http://localhost:5000/api";
 
 interface LoginResponse {
@@ -5,11 +7,7 @@ interface LoginResponse {
   message: string;
   result: {
     token: string;
-    user: {
-      id: string;
-      username: string;
-      role: string;
-    };
+    user: User;
   };
 }
 
@@ -19,7 +17,10 @@ export async function loginUser(username: string, password: string) {
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({
+      username: username.trim().toLowerCase(),
+      password,
+    }),
   });
 
   const data: LoginResponse = await response.json();

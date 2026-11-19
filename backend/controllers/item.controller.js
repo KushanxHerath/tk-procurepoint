@@ -213,7 +213,7 @@ async function updateSingleItembyId(req, res) {
                 }
 
                 const authUser = await User.findOne({
-                    username: String(authUsername).trim(),
+                    username: String(authUsername).trim().toLowerCase(),
                 });
 
                 if (
@@ -368,7 +368,7 @@ async function deleteSingleItemById(req, res) {
             }
 
             const ownerUser = await User.findOne({
-                username: String(authUsername).trim(),
+                username: String(authUsername).trim().toLowerCase(),
             });
 
             if (

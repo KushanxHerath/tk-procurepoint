@@ -1,0 +1,57 @@
+.config-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.config-subnav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #fffbf7;
+    border: 1px solid #e6d8c9;
+    border-radius: 8px;
+    padding: 5px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+    width: fit-content;
+}
+
+.config-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #786b62;
+    text-decoration: none;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.config-subnav-link:hover {
+    background-color: #fff7e9;
+    color: #3b322b;
+}
+
+.config-subnav-link.active {
+    background-color: #fd6100;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(253, 97, 0, 0.25);
+}
+
+.config-subnav-outlet {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+}

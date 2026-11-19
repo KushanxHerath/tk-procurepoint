@@ -1,12 +1,20 @@
 import { create } from "zustand";
 import { loginUser } from "../services/authService";
+import { getMyProfile } from "../services/userService";
+import type { User } from "../types/types";
 
 export type UserRole = "Cashier" | "Manager" | "Owner";
 
 export interface AuthUser {
     id: string;
+    firstName: string;
+    lastName: string;
     username: string;
     role: UserRole;
+    avatar: string;
+    memberSince?: string;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 interface JwtPayload {
@@ -14,6 +22,21 @@ interface JwtPayload {
     role?: UserRole;
     exp?: number;
 }
+
+export const AVAILABLE_AVATARS: { file: string; label: string }[] = [
+    { file: "user.webp", label: "Default" },
+    { file: "lion.webp", label: "Lion" },
+    { file: "dragon.webp", label: "Dragon" },
+    { file: "panda.webp", label: "Panda" },
+    { file: "bear.webp", label: "Bear" },
+    { file: "dog.webp", label: "Dog" },
+    { file: "giraffe.webp", label: "Giraffe" },
+    { file: "koi.webp", label: "Koi" },
+    { file: "duck.webp", label: "Duck" },
+    { file: "cow.webp", label: "Cow" },
+    { file: "lion-dance.webp", label: "Lion Dance" },
+    { file: "ganesha.webp", label: "Ganesha" },
+];
 
 function decodeJwtPayload(token: string): JwtPayload | null {
     try {
@@ -35,6 +58,23 @@ function decodeJwtPayload(token: string): JwtPayload | null {
     }
 }
 
+function normalizeUserObject(
+    raw: Partial<User> & { id?: string },
+    fallbackPayload?: JwtPayload | null,
+): AuthUser {
+    return {
+        id: raw.id || raw._id || fallbackPayload?.id || "",
+        firstName: raw.firstName || "",
+        lastName: raw.lastName || "",
+        username: (raw.username || "user").toLowerCase(),
+        role: (raw.role || fallbackPayload?.role || "Cashier") as UserRole,
+        avatar: raw.avatar || "user.webp",
+        memberSince: raw.memberSince || raw.createdAt,
+        createdAt: raw.createdAt,
+        updatedAt: raw.updatedAt,
+    };
+}
+
 function loadInitialAuth(): { token: string | null; user: AuthUser | null } {
     const token = localStorage.getItem("authToken");
     if (!token) {
@@ -52,14 +92,10 @@ function loadInitialAuth(): { token: string | null; user: AuthUser | null } {
     if (rawUser) {
         try {
             const parsed = JSON.parse(rawUser);
-            if (parsed && parsed.role) {
+            if (parsed && (parsed.role || payload?.role)) {
                 return {
                     token,
-                    user: {
-                        id: parsed.id || payload?.id || "",
-                        username: parsed.username || "User",
-                        role: (parsed.role || payload?.role || "Cashier") as UserRole,
-                    },
+                    user: normalizeUserObject(parsed, payload),
                 };
             }
         } catch {
@@ -70,11 +106,7 @@ function loadInitialAuth(): { token: string | null; user: AuthUser | null } {
     if (payload?.role) {
         return {
             token,
-            user: {
-                id: payload.id || "",
-                username: "User",
-                role: payload.role,
-            },
+            user: normalizeUserObject({}, payload),
         };
     }
 
@@ -86,23 +118,22 @@ interface AuthState {
     user: AuthUser | null;
     login: (username: string, password: string) => Promise<AuthUser>;
     logout: () => void;
+    updateUserInStore: (updated: Partial<AuthUser>) => void;
+    refreshProfile: () => Promise<void>;
     syncFromStorage: () => void;
 }
 
 const initial = loadInitialAuth();
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
     token: initial.token,
     user: initial.user,
 
     login: async (username, password) => {
         const loggedUser = await loginUser(username, password);
         const token = localStorage.getItem("authToken");
-        const authUser: AuthUser = {
-            id: loggedUser.id,
-            username: loggedUser.username,
-            role: loggedUser.role as UserRole,
-        };
+        const authUser = normalizeUserObject(loggedUser);
+        localStorage.setItem("user", JSON.stringify(authUser));
         set({ token, user: authUser });
         return authUser;
     },
@@ -111,6 +142,29 @@ export const useAuthStore = create<AuthState>((set) => ({
         localStorage.removeItem("authToken");
         localStorage.removeItem("user");
         set({ token: null, user: null });
+    },
+
+    updateUserInStore: (updated) => {
+        const current = get().user;
+        if (!current) return;
+        const merged: AuthUser = { ...current, ...updated };
+        localStorage.setItem("user", JSON.stringify(merged));
+        set({ user: merged });
+    },
+
+    refreshProfile: async () => {
+        const { token } = get();
+        if (!token) return;
+        try {
+            const response = await getMyProfile();
+            if (response?.data) {
+                const fresh = normalizeUserObject(response.data);
+                localStorage.setItem("user", JSON.stringify(fresh));
+                set({ user: fresh });
+            }
+        } catch {
+            // ignore background sync failures
+        }
     },
 
     syncFromStorage: () => {

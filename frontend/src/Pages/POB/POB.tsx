@@ -29,6 +29,7 @@ import {
 } from "../../utility/formatting";
 import { createUnifiedSelectStyles } from "../../utility/selectStyles";
 import { showSuccessToast } from "../../stores/toastStore";
+import { usePrintConfigStore } from "../../stores/printConfigStore";
 
 const UNKNOWN_SUPPLIER_ID = "6aed834a6ab8f052b5c65112";
 
@@ -355,6 +356,34 @@ function POB() {
                     status: "success",
                     errors: [],
                 });
+
+                const matchedSupplier = suppliers.find(
+                    (s) => s._id === billToSubmit.supplier_id,
+                );
+
+                usePrintConfigStore
+                    .getState()
+                    .printInvoice(
+                        {
+                            billId:
+                                result.data?.billId || billToSubmit.billId,
+                            supplierName:
+                                result.data?.supplierName ||
+                                billToSubmit.supplierName,
+                            supplierContactNo:
+                                matchedSupplier?.contactNo || "",
+                            createdAt:
+                                result.data?.createdAt ||
+                                new Date().toISOString(),
+                            billRows:
+                                result.data?.billRows ||
+                                billToSubmit.billRows,
+                        },
+                        { isCopy: false },
+                    )
+                    .catch((printErr) => {
+                        console.error("Print error:", printErr);
+                    });
             }
         } catch (err: unknown) {
             let message = "Failed to save invoice.";

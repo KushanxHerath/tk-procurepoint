@@ -22,9 +22,16 @@ export interface Supplier {
 
 export interface User {
   _id?: string;
-  name: string;
+  id?: string;
+  firstName: string;
+  lastName: string;
+  username: string;
   password?: string;
-  role: string;
+  role: "Cashier" | "Manager" | "Owner";
+  avatar?: string;
+  memberSince?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 //API

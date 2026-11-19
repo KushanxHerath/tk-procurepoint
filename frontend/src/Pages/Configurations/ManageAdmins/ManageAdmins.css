@@ -1,0 +1,66 @@
+.ma-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ma-user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid #e2d4c5;
+    background-color: #fff7e9;
+    flex-shrink: 0;
+}
+
+.ma-user-avatar--owner {
+    border-color: #fd6100;
+}
+
+.ma-user-avatar--manager {
+    border-color: #2563eb;
+}
+
+.ma-user-name {
+    font-weight: 600;
+    color: #141414;
+}
+
+.ma-you-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background-color: #fde2cf;
+    color: #c2410c;
+    margin-left: 4px;
+}
+
+.ma-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ma-role-badge--cashier {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.ma-role-badge--manager {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ma-role-badge--owner {
+    background-color: #fff7e9;
+    color: #d97706;
+    border: 1px solid #f59e0b;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { Printer } from "lucide-react";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import {
     TableHeader,
@@ -9,6 +10,8 @@ import {
 import { getSingleBillById } from "../../services/billService";
 import { useSupplierStore } from "../../stores/supplierStore";
 import { useItemStore } from "../../stores/itemStore";
+import { usePrintConfigStore } from "../../stores/printConfigStore";
+import { showSuccessToast } from "../../stores/toastStore";
 import type { BillResponse } from "../../types/billTypes";
 import {
     calculateBillTotal,
@@ -130,6 +133,49 @@ function ViewBill() {
                         </div>
                     )}
                 </div>
+
+                {bill && (
+                    <button
+                        type="button"
+                        className="btn orng"
+                        style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "7px",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
+                        }}
+                        onClick={async () => {
+                            const matched = suppliers.find(
+                                (s) => s._id === bill.supplier_id,
+                            );
+                            const res = await usePrintConfigStore
+                                .getState()
+                                .printInvoice(
+                                    {
+                                        billId: bill.billId,
+                                        supplierName: bill.supplierName,
+                                        supplierContactNo:
+                                            bill.supplierContactNo ||
+                                            matched?.contactNo ||
+                                            "",
+                                        createdAt: bill.createdAt,
+                                        billRows: bill.billRows,
+                                        total: bill.total,
+                                    },
+                                    { isCopy: true },
+                                );
+                            if (res.method === "qz") {
+                                showSuccessToast(
+                                    "Duplicate copy sent to printer via QZ Tray.",
+                                );
+                            }
+                        }}
+                    >
+                        <Printer size={15} />
+                        <span>Print Receipt Copy</span>
+                    </button>
+                )}
             </ButtonList>
 
             <div className="container-table vb-table-container">

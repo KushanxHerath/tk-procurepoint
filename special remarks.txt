@@ -1,0 +1,79 @@
+================================================================================
+TK PROCUREPOINT — SPECIAL REMARKS & DEVELOPER GUIDE
+================================================================================
+
+1. HOW TO ADD NEW PRINTING INVOICE FORMATS
+--------------------------------------------------------------------------------
+All invoice printing templates are managed in a single registry file:
+  -> frontend/src/printing/invoiceFormats.ts
+
+Each format is an object implementing the `InvoiceFormatDefinition` interface:
+  {
+      id: string;              // Unique slug, e.g. "compact-58mm"
+      name: string;            // Display name shown in Printing Configuration
+      description: string;     // Short summary of the format
+      paperSizeLabel: string;  // Badge text, e.g. "58mm Thermal" or "A4 Sheet"
+      isDefault?: boolean;     // Set true on the format that should be default
+      renderHtml: (bill: PrintableInvoiceData, options?: RenderInvoiceOptions) => string;
+  }
+
+Steps to Add a New Invoice Format:
+  Step 1: Open `frontend/src/printing/invoiceFormats.ts`.
+  Step 2: Define a new `InvoiceFormatDefinition` constant (for example,
+          `const compact58mmFormat: InvoiceFormatDefinition = { ... }`).
+  Step 3: Inside `renderHtml(bill, options = {})`:
+          - Use `${options.assetBaseUrl ?? window.location.origin}/TK_Traders_Logo.svg`
+            to reference the TK Traders logo so it resolves in both QZ Tray and
+            browser print dialogs.
+          - Access `bill.billId`, `bill.supplierName`, `bill.supplierContactNo`,
+            `bill.createdAt`, and `bill.billRows` (`itemName`, `qty`, `billedUPrice`).
+          - Check `options.isCopy`: when `options.isCopy === true` (which is passed
+            automatically when printing from the View Bill page), render a clear
+            notice banner such as:
+            "THIS IS NOT THE ORIGINAL RECEIPT — ONLY A COPY".
+          - Return a complete `<!DOCTYPE html><html>...</html>` string with inline
+            `<style>` rules.
+  Step 4: Append your new format object to the exported `INVOICE_FORMATS` array at
+          the bottom of `frontend/src/printing/invoiceFormats.ts`:
+            export const INVOICE_FORMATS: InvoiceFormatDefinition[] = [
+                thermal80mmFormat,
+                standardVoucherFormat,
+                compact58mmFormat, // <-- your new format
+            ];
+  Step 5: Save the file. Your new format will automatically appear in:
+          `Configurations -> Printing Configuration` with a live preview and
+          Test Print support!
+
+
+2. HOW TO CONFIGURE QZ TRAY 2.3.0+1 & PRINTER SELECTION
+--------------------------------------------------------------------------------
+A. One-Time Digital Certificate Setup (Suppresses QZ Tray Popup Alerts):
+   1. Start both the backend (`localhost:5000`) and frontend, and make sure
+      QZ Tray 2.3.0+1 is running in your system tray.
+   2. In the web application, navigate to:
+      `Configurations -> Printing Configuration` (`/configurations/printing-config`).
+   3. Click the "Download QZ Certificate" button to save
+      `tk-procurepoint-qz-cert.pem` to your computer.
+      (The backend automatically generates and persists the matching RSA-2048
+      keypair in `backend/certs/qz-public-cert.pem` and `qz-private-key.pem` and
+      signs every QZ Tray request at `POST /api/qz/sign`.)
+   4. Right-click the QZ Tray icon in your Windows system tray and open:
+      `Advanced -> Site Manager`.
+   5. Click the `+` button -> `Browse...` and select the downloaded
+      `tk-procurepoint-qz-cert.pem` file.
+   6. From now on, QZ Tray will trust `TK Hardware ProcurePoint` and print
+      invoices silently without any confirmation popups.
+
+B. Selecting a Printer from the Website:
+   1. Go to `Configurations -> Printing Configuration` (`/configurations/printing-config`).
+   2. When QZ Tray is running, the header badge will display
+      "Printing Client Ready" and the dropdown under "Target Printer Selection"
+      will automatically list all printers installed on your computer.
+   3. Select your desired receipt/invoice printer from the dropdown (or type the
+      printer name manually). The selection is saved in the browser's localStorage.
+   4. Click "Test Print" in the Live Format Preview panel to verify direct
+      printing.
+   5. If QZ Tray is ever closed or unreachable, the application automatically
+      falls back to the browser's standard print dialog so you can still print
+      any invoice without interruption.
+================================================================================

@@ -12,6 +12,7 @@ const transactionRouter = require("./routes/transaction.router");
 const userRouter = require("./routes/user.router");
 const supplierRouter = require("./routes/supplier.router");
 const billRouter = require("./routes/bill.router");
+const qzRouter = require("./routes/qz.router");
 
 app.use(helmet());
 app.use(cors());
@@ -23,6 +24,7 @@ app.use("/api/transactions", transactionRouter);
 app.use("/api/users", userRouter);
 app.use("/api/suppliers", supplierRouter);
 app.use("/api/bills", billRouter);
+app.use("/api/qz", qzRouter);
 
 const PORT = process.env.PORT || 5000;
 

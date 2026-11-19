@@ -22,9 +22,14 @@ function MainLayout() {
     case "/purchase-history":
       pageTitle = "Purchase History";
       break;
+    case "/profile":
+      pageTitle = "My Profile";
+      break;
     default:
       if (location.pathname.startsWith("/view-bill")) {
         pageTitle = "View Bill";
+      } else if (location.pathname.startsWith("/configurations")) {
+        pageTitle = "Configurations";
       } else {
         pageTitle = "TK ProcurePoint";
       }
@@ -68,6 +73,11 @@ function MainLayout() {
             image="purchase-history"
             page="Purchase History"
             route="/purchase-history"
+          />
+          <NavTab
+            image="configurations"
+            page="Configurations"
+            route="/configurations"
           />
         </div>
       </nav>
