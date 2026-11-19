@@ -236,9 +236,9 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
     <!-- MOCK HEADER -->
     <div class="receipt-header">
         <img src="${logoUrl}" alt="TK Traders Logo" class="receipt-logo" />
-        <div class="company-name">TK HARDWARE</div>
-        <div class="company-sub">Raw Material Procurement Point</div>
-        <div class="company-sub">Sri Lanka &bull; Tel: 011 234 5678</div>
+        <div class="company-name">TK TRADERS</div>
+        <div class="company-sub">Raw Material Procurement</div>
+        <div class="company-sub">Sri Lanka &bull; Tel: 035 222 9243</div>
     </div>
 
     ${copyBannerHtml}
@@ -288,8 +288,13 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
     <!-- MOCK FOOTER -->
     <div class="receipt-footer">
         <p><strong>Payment Status: PAID</strong></p>
-        <p>Thank you for supplying to TK Hardware!</p>
+        <p>Thank you for supplying to TK Traders!</p>
         <p style="font-size:10px;color:#666;">System Generated Procurement Receipt</p>
+        <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #ccc;font-size:9.5px;color:#555;line-height:1.35;">
+            <div><strong>Software by : BLOOMIT by Kushan Herath</strong></div>
+            <div>AI Automations &amp; Interactive Web Apps</div>
+            <div>+94 70 104 4366</div>
+        </div>
     </div>
 </body>
 </html>`;
@@ -508,8 +513,8 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
             <div class="brand-left">
                 <img src="${logoUrl}" alt="TK Traders Logo" class="brand-logo" />
                 <div>
-                    <div class="brand-title">TK HARDWARE</div>
-                    <div class="brand-sub">Raw Material Procurement Division &bull; Sri Lanka</div>
+                    <div class="brand-title">TK TRADERS</div>
+                    <div class="brand-sub">Raw Material Procurement &bull; Sri Lanka &bull; Tel: 035 222 9243</div>
                     <div class="brand-sub">Rubber &bull; Ottapalu &bull; Rice (වී) &bull; Coconut Midrib (පොල් ඉරටු)</div>
                 </div>
             </div>
@@ -561,6 +566,10 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
             <div class="sig-box">
                 <div class="sig-line">Authorized Officer</div>
             </div>
+        </div>
+        <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #ccc;text-align:center;font-size:10px;color:#555;line-height:1.4;">
+            <div><strong>Software by : BLOOMIT by Kushan Herath</strong></div>
+            <div>AI Automations &amp; Interactive Web Apps &bull; +94 70 104 4366</div>
         </div>
     </div>
 </body>

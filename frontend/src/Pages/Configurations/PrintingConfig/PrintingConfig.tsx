@@ -30,8 +30,8 @@ const printerSelectStyles = createUnifiedSelectStyles<PrinterOption>({
 
 const SAMPLE_PREVIEW_BILL: PrintableInvoiceData = {
     billId: "201126-TK89X",
-    supplierName: "Sunil Perera",
-    supplierContactNo: "0778768162",
+    supplierName: "Unknown",
+    supplierContactNo: "070 000 0000",
     createdAt: new Date().toISOString(),
     billRows: [
         {
