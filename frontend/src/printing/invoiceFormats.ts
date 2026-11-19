@@ -13,6 +13,7 @@ export interface PrintableInvoiceData {
     supplierName: string;
     supplierContactNo?: string;
     createdAt?: string;
+    cashierName?: string;
     billRows: BillRowToCreate[];
     total?: number;
 }
@@ -261,6 +262,14 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
                 ? `<div class="meta-row">
                        <span class="meta-label">Contact:</span>
                        <span class="mono">${escapeHtml(phoneDisplay)}</span>
+                   </div>`
+                : ""
+        }
+        ${
+            bill.cashierName
+                ? `<div class="meta-row">
+                       <span class="meta-label">Cashier:</span>
+                       <span>${escapeHtml(bill.cashierName)}</span>
                    </div>`
                 : ""
         }
@@ -531,6 +540,11 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
             <div class="info-item"><strong>Paid On:</strong> ${escapeHtml(dateDisplay)}</div>
             <div class="info-item"><strong>Contact No:</strong> <span class="mono">${escapeHtml(phoneDisplay)}</span></div>
             <div class="info-item"><strong>Status:</strong> PAID</div>
+            ${
+                bill.cashierName
+                    ? `<div class="info-item"><strong>Cashier:</strong> ${escapeHtml(bill.cashierName)}</div>`
+                    : ""
+            }
         </div>
 
         <!-- MOCK CONTENT (BILL ROWS) -->

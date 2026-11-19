@@ -270,55 +270,58 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-                <span
-                    className="bill-row-tooltip-wrap"
-                    data-danger-tooltip={
-                        isQtyInvalid ? "Quantity can not be 0.00" : undefined
-                    }
-                >
-                    <input
-                        className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
-                        type="text"
-                        inputMode="decimal"
-                        value={qtyText}
-                        data-row={rowNo}
-                        onFocus={(e) => {
-                            qtyFocusedRef.current = true;
-                            e.currentTarget.select();
-                        }}
-                        onClick={(e) => e.currentTarget.select()}
-                        onMouseUp={(e) => e.preventDefault()}
-                        onChange={handleQtyChange}
-                        onBlur={handleQtyBlur}
-                    />
-                </span>
+                {item_id ? (
+                    <span
+                        className="bill-row-tooltip-wrap"
+                        data-danger-tooltip={
+                            isQtyInvalid ? "Quantity can not be 0.00" : undefined
+                        }
+                    >
+                        <input
+                            className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
+                            type="text"
+                            inputMode="decimal"
+                            value={qtyText}
+                            data-row={rowNo}
+                            onFocus={(e) => {
+                                qtyFocusedRef.current = true;
+                                e.currentTarget.select();
+                            }}
+                            onClick={(e) => e.currentTarget.select()}
+                            onMouseUp={(e) => e.preventDefault()}
+                            onChange={handleQtyChange}
+                            onBlur={handleQtyBlur}
+                        />
+                    </span>
+                ) : null}
             </div>
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
-                <span
-                    className="bill-row-tooltip-wrap"
-                    data-danger-tooltip={priceTooltip}
-                >
-                    <input
-                        className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
-                        type="text"
-                        inputMode="decimal"
-                        value={priceText}
-                        disabled={!item_id}
-                        onFocus={(e) => {
-                            priceFocusedRef.current = true;
-                            e.currentTarget.select();
-                        }}
-                        onClick={(e) => e.currentTarget.select()}
-                        onMouseUp={(e) => e.preventDefault()}
-                        onChange={handlePriceChange}
-                        onBlur={handlePriceBlur}
-                    />
-                </span>
+                {item_id ? (
+                    <span
+                        className="bill-row-tooltip-wrap"
+                        data-danger-tooltip={priceTooltip}
+                    >
+                        <input
+                            className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
+                            type="text"
+                            inputMode="decimal"
+                            value={priceText}
+                            onFocus={(e) => {
+                                priceFocusedRef.current = true;
+                                e.currentTarget.select();
+                            }}
+                            onClick={(e) => e.currentTarget.select()}
+                            onMouseUp={(e) => e.preventDefault()}
+                            onChange={handlePriceChange}
+                            onBlur={handlePriceBlur}
+                        />
+                    </span>
+                ) : null}
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "200px" }}>
-                {formatPrice(total)}
+                {item_id ? formatPrice(total) : null}
             </div>
 
             <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>

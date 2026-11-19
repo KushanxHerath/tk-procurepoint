@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useAuthStore } from "./authStore";
 import {
     connectToQzTray,
     getQzDefaultPrinter,
@@ -130,7 +131,12 @@ export const usePrintConfigStore = create<PrintConfigState>((set, get) => {
         printInvoice: async (bill, options = {}) => {
             const { selectedFormatId, selectedPrinter } = get();
             const format = getInvoiceFormatById(selectedFormatId);
-            const html = format.renderHtml(bill, options);
+            const loggedInName = useAuthStore.getState().user?.name;
+            const enrichedBill: PrintableInvoiceData = {
+                ...bill,
+                cashierName: bill.cashierName || loggedInName || undefined,
+            };
+            const html = format.renderHtml(enrichedBill, options);
 
             try {
                 await printHtmlViaQzTray(html, selectedPrinter);
