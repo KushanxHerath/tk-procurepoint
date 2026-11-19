@@ -181,7 +181,7 @@ function Items() {
           <input
             type="text"
             className="page-search-input"
-            placeholder="Search items by name, Sinhala, or Singlish..."
+            placeholder="Search items by name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
