@@ -9,6 +9,7 @@ import {
   formatDate,
   formatItemCode,
   formatPrice,
+  formatRowNumber,
 } from "../../utility/formatting";
 import { useItemStore } from "../../stores/itemStore";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
@@ -25,15 +26,15 @@ function Items() {
   const [addingItem, setAddingItem] = useState(false);
 
   const items = useItemStore((state) => state.items);
-
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
 
   const columns: Column[] = [
+    { colName: "No.", width: "65px", flex: 0, alignment: "al" },
     { colName: "Code", width: "100px", flex: 0, alignment: "al" },
     { colName: "Item", width: "", flex: 1, alignment: "al" },
-    { colName: "Type", width: "100px", flex: 0, alignment: "ac" },
-    { colName: "Unit Price", width: "100px", flex: 0, alignment: "ac" },
-    { colName: "Last Modified", width: "250px", flex: 0, alignment: "ac" },
+    { colName: "Type", width: "120px", flex: 0, alignment: "ac" },
+    { colName: "Unit Price", width: "130px", flex: 0, alignment: "ar" },
+    { colName: "Last Modified", width: "230px", flex: 0, alignment: "ac" },
     { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
   ];
 
@@ -53,25 +54,25 @@ function Items() {
     setEditingItem(undefined);
   }
 
-  const ItemTableRow = ({ item }: any) => (
+  const ItemTableRow = ({ item, rowNo }: { item: Item; rowNo: number }) => (
     <div className="container-tr">
       <div
-        className={`row ${columns[0].alignment}`}
+        className={`row mono ${columns[0].alignment}`}
         style={{
           flexGrow: columns[0].flex,
           width: columns[0].width,
         }}
       >
-        {formatItemCode(item.code)}
+        {formatRowNumber(rowNo)}
       </div>
       <div
-        className={`row ${columns[1].alignment}`}
+        className={`row mono ${columns[1].alignment}`}
         style={{
           flexGrow: columns[1].flex,
           width: columns[1].width,
         }}
       >
-        {item.name}
+        {formatItemCode(item.code ?? 0)}
       </div>
       <div
         className={`row ${columns[2].alignment}`}
@@ -80,7 +81,7 @@ function Items() {
           width: columns[2].width,
         }}
       >
-        {item.type}
+        {item.name}
       </div>
       <div
         className={`row ${columns[3].alignment}`}
@@ -89,7 +90,7 @@ function Items() {
           width: columns[3].width,
         }}
       >
-        {formatPrice(item.unitPrice)}
+        {item.type}
       </div>
       <div
         className={`row ${columns[4].alignment}`}
@@ -98,13 +99,22 @@ function Items() {
           width: columns[4].width,
         }}
       >
-        {formatDate(item.updatedAt)}
+        {formatPrice(item.unitPrice)}
       </div>
       <div
         className={`row ${columns[5].alignment}`}
         style={{
           flexGrow: columns[5].flex,
           width: columns[5].width,
+        }}
+      >
+        {formatDate(item.updatedAt ?? "")}
+      </div>
+      <div
+        className={`row ${columns[6].alignment}`}
+        style={{
+          flexGrow: columns[6].flex,
+          width: columns[6].width,
         }}
       >
         <EditButton onClickFunction={() => openEditingModal(item)} />
@@ -114,11 +124,12 @@ function Items() {
   );
 
   const generateTableRows = () => {
-    return items.map((item) => <ItemTableRow key={item._id} item={item} />);
+    return items.map((item, index) => (
+      <ItemTableRow key={item._id || index} item={item} rowNo={index + 1} />
+    ));
   };
 
   const refreshItems = () => {
-    console.log("Refreshing Items...");
     loadItemsToStore(true);
   };
 
@@ -133,7 +144,11 @@ function Items() {
       {addingItem && <AddItemModal onClose={() => setAddingItem(false)} />}
 
       <ButtonList>
-        <button className="btn orng" onClick={() => setAddingItem(true)}>
+        <button
+          type="button"
+          className="btn orng"
+          onClick={() => setAddingItem(true)}
+        >
           + Add Item
         </button>
         <div style={{ flexGrow: 1 }}></div>
@@ -143,6 +158,12 @@ function Items() {
       <div className="container-table">
         <TableHeader columns={columns} />
         {generateTableRows()}
+      </div>
+
+      <div className="table-footer-bar">
+        <div className="table-records-count">
+          {items.length} {items.length === 1 ? "item" : "items"} found
+        </div>
       </div>
     </>
   );

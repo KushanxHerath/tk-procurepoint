@@ -25,7 +25,7 @@ function DeleteBillingRowModal({ rowNo, itemName, onClose, onDelete }: any) {
 
                     <button
                         type="button"
-                        className="btn orng"
+                        className="btn danger"
                         onClick={() => {
                             onDelete(rowNo);
                         }}

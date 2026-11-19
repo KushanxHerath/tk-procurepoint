@@ -70,6 +70,22 @@ export function formatPrice(value: number): string {
     return (Number(value) || 0).toFixed(2);
 }
 
+export function floorToTwoDecimals(value: number): number {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.floor((num + 1e-9) * 100) / 100;
+}
+
+export function roundToTwoDecimals(value: number): number {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+export function formatFlooredQty(value: number): string {
+    return floorToTwoDecimals(value).toFixed(2);
+}
+
 export function formatQty(value: number): string {
     return (Number(value) || 0).toFixed(1);
 }
@@ -114,7 +130,8 @@ export function calculateBillTotal(
 }
 
 export function decodeBillDate(billId: string): string {
-    const datePart = billId.split("-")[0];
+    const datePart = billId.split("-")[0] || "";
+    if (datePart.length < 6) return "";
 
     const day = datePart.slice(0, 2);
     const month = Number(datePart.slice(2, 4)) - 1;
@@ -138,6 +155,37 @@ export function decodeBillDate(billId: string): string {
     return `${day} ${monthName} ${year}`;
 }
 
+export function formatDraftLastModified(
+    dateString?: string,
+    fallbackBillId?: string,
+): string {
+    if (dateString) {
+        const date = new Date(dateString);
+        if (!isNaN(date.getTime())) {
+            const day = new Intl.DateTimeFormat("en-US", {
+                day: "2-digit",
+                timeZone: "Asia/Colombo",
+            }).format(date);
+
+            const month = new Intl.DateTimeFormat("en-US", {
+                month: "short",
+                timeZone: "Asia/Colombo",
+            })
+                .format(date)
+                .toUpperCase();
+
+            const year = new Intl.DateTimeFormat("en-US", {
+                year: "2-digit",
+                timeZone: "Asia/Colombo",
+            }).format(date);
+
+            return `${day} ${month} ${year}`;
+        }
+    }
+
+    return fallbackBillId ? decodeBillDate(fallbackBillId) : "";
+}
+
 export function formatPhoneNumber(phone: string): string {
     if (!phone) return "";
     const cleanedPhone = phone.replace(/\s/g, "");
@@ -147,4 +195,14 @@ export function formatPhoneNumber(phone: string): string {
     }
 
     return `${cleanedPhone.slice(0, 3)} ${cleanedPhone.slice(3, 6)} ${cleanedPhone.slice(6)}`;
+}
+
+/**
+ * Restricts phone input to at most 10 digits and formats it live as "XXX XXX XXXX".
+ */
+export function formatPhoneInput(raw: string): string {
+    const digits = (raw || "").replace(/\D/g, "").slice(0, 10);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 10)}`;
 }

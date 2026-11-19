@@ -6,6 +6,8 @@ export interface Column {
   width?: string;
   flex: number | string;
   alignment: "al" | "ac" | "ar";
+  paddingRight?: string;
+  paddingLeft?: string;
 }
 
 export interface TableHeaderProps {
@@ -22,6 +24,8 @@ export function TableHeader({ columns }: TableHeaderProps) {
           style={{
             flexGrow: col.flex,
             width: col.width,
+            ...(col.paddingRight ? { paddingRight: col.paddingRight } : {}),
+            ...(col.paddingLeft ? { paddingLeft: col.paddingLeft } : {}),
           }}
         >
           {col.colName}

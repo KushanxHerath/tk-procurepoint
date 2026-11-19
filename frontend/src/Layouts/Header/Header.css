@@ -51,7 +51,18 @@
 .container-profile{
     display:flex;
     flex-direction: row;
-    gap: 7px;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-logout {
+    margin-left: 8px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .container-profile .div-pfp{

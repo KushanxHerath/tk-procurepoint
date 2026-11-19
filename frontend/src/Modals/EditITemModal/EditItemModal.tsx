@@ -1,9 +1,16 @@
 import { useState } from "react";
+import axios from "axios";
+import { ShieldCheck } from "lucide-react";
 import "./EditItemModal.css";
-import type { Item, SingleItemSuccessResponse } from "../../types/types";
-import { formatPrice } from "../../utility/formatting";
+import type { Item } from "../../types/types";
+import {
+  formatItemCode,
+  formatPrice,
+  roundToTwoDecimals,
+} from "../../utility/formatting";
 import { updateSingleItemById } from "../../services/itemService";
 import { useItemStore } from "../../stores/itemStore";
+import { useAuthStore } from "../../stores/authStore";
 
 interface EditItemModalProps {
   initialItem: Item;
@@ -11,11 +18,57 @@ interface EditItemModalProps {
 }
 
 function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
-  const [item, setItem] = useState<Item>({ ...initialItem });
+  const [item, setItem] = useState<Item>({
+    ...initialItem,
+    unitPrice: roundToTwoDecimals(initialItem.unitPrice),
+  });
+  const [priceText, setPriceText] = useState<string>(() =>
+    formatPrice(roundToTwoDecimals(initialItem.unitPrice)),
+  );
+  const [authUsername, setAuthUsername] = useState<string>("");
+  const [authPassword, setAuthPassword] = useState<string>("");
   const [errors, setErrors] = useState<string[]>([]);
   const [updating, setUpdating] = useState(false);
 
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
+  const currentUserRole =
+    useAuthStore((state) => state.user?.role) ?? "Cashier";
+
+  const isNameChanged = item.name.trim() !== initialItem.name.trim();
+
+  // Determine whether credential verification is required and what message to show
+  const requiresAuthCredentials =
+    currentUserRole === "Cashier" ||
+    (currentUserRole === "Manager" && isNameChanged);
+
+  const authPermissionMessage =
+    currentUserRole === "Manager"
+      ? "Authorized Owner Permission is required to change the name of an item"
+      : isNameChanged
+        ? "Authorized Owner Permission is required"
+        : "Authorized Manager / Owner Permission is required";
+
+  function handlePriceChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.value;
+    if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
+    setPriceText(raw);
+    setItem({
+      ...item,
+      unitPrice: raw === "" ? NaN : Number(raw),
+    });
+  }
+
+  function handlePriceBlur() {
+    const parsed = Number(priceText);
+    if (!Number.isFinite(parsed) || parsed < 0 || priceText.trim() === "") {
+      setPriceText("0.00");
+      setItem({ ...item, unitPrice: 0 });
+      return;
+    }
+    const rounded = roundToTwoDecimals(parsed);
+    setPriceText(formatPrice(rounded));
+    setItem({ ...item, unitPrice: rounded });
+  }
 
   function validateForm(): boolean {
     const newErrors: string[] = [];
@@ -28,8 +81,16 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
       newErrors.push("Enter a valid Unit Price.");
     }
 
-    setErrors(newErrors);
+    if (requiresAuthCredentials) {
+      if (!authUsername.trim()) {
+        newErrors.push("Authorized username is required.");
+      }
+      if (!authPassword) {
+        newErrors.push("Authorized password is required.");
+      }
+    }
 
+    setErrors(newErrors);
     return newErrors.length === 0;
   }
 
@@ -47,17 +108,28 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
 
       setUpdating(true);
 
-      const response = await updateSingleItemById(initialItem._id, {
-        name: item.name,
-        unitPrice: Math.round((item.unitPrice + Number.EPSILON) * 100) / 100,
-      });
+      const payload: Record<string, unknown> = {
+        name: item.name.trim(),
+        unitPrice: roundToTwoDecimals(item.unitPrice),
+      };
 
+      if (requiresAuthCredentials) {
+        payload.authUsername = authUsername.trim();
+        payload.authPassword = authPassword;
+      }
+
+      await updateSingleItemById(initialItem._id, payload);
       await loadItemsToStore(true);
-      console.log(response.data);
       setUpdating(false);
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      let message = "Failed to update item.";
+      if (axios.isAxiosError(err)) {
+        message = err.response?.data?.message || err.message || message;
+      } else if (err instanceof Error) {
+        message = err.message;
+      }
+      setErrors([message]);
       setUpdating(false);
     }
   }
@@ -79,11 +151,9 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
         <div className="div-form modal">
           <form className="form-edit-item" onSubmit={handleSubmit} noValidate>
             {/* FORM INPUTS SECTION */}
-
             <div className="div-formgroup inputs">
               <div className="div-input">
                 <label htmlFor="item-name">Name:</label>
-
                 <input
                   id="item-name"
                   type="text"
@@ -99,25 +169,19 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
 
               <div className="div-input">
                 <label htmlFor="item-unit-price">Unit Price:</label>
-
                 <input
                   id="item-unit-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   placeholder={`Current - ${formatPrice(
                     initialItem.unitPrice,
                   )}`}
-                  value={Number.isFinite(item.unitPrice) ? item.unitPrice : ""}
-                  onChange={(e) =>
-                    setItem({
-                      ...item,
-                      unitPrice:
-                        e.target.value.trim() === ""
-                          ? NaN
-                          : Number(e.target.value),
-                    })
-                  }
+                  value={priceText}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onClick={(e) => e.currentTarget.select()}
+                  onMouseUp={(e) => e.preventDefault()}
+                  onChange={handlePriceChange}
+                  onBlur={handlePriceBlur}
                 />
               </div>
 
@@ -129,25 +193,71 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
               >
                 <div className="div-input">
                   <label htmlFor="item-code">Code:</label>
-
-                  <input id="item-code" type="text" value="#0005" disabled />
+                  <input
+                    id="item-code"
+                    className="mono"
+                    type="text"
+                    value={`#${formatItemCode(initialItem.code ?? 0)}`}
+                    disabled
+                  />
                 </div>
 
                 <div className="div-input">
                   <label htmlFor="item-type">Type:</label>
-
                   <input
                     id="item-type"
                     type="text"
-                    value="Flat-Rate"
+                    value={initialItem.type || "Flat-Rate"}
                     disabled
                   />
                 </div>
               </div>
+
+              {/* AUTHORIZED CREDENTIAL FORM */}
+              {requiresAuthCredentials && (
+                <div className="auth-credential-box">
+                  <div className="auth-credential-header">
+                    <ShieldCheck
+                      size={18}
+                      className="auth-credential-icon"
+                    />
+                    <span className="auth-credential-title">
+                      {authPermissionMessage}
+                    </span>
+                  </div>
+
+                  <div className="div-input">
+                    <label htmlFor="auth-edit-username">Username:</label>
+                    <input
+                      id="auth-edit-username"
+                      type="text"
+                      autoComplete="off"
+                      placeholder={
+                        currentUserRole === "Manager" || isNameChanged
+                          ? "Enter Owner username"
+                          : "Enter Manager or Owner username"
+                      }
+                      value={authUsername}
+                      onChange={(e) => setAuthUsername(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="div-input">
+                    <label htmlFor="auth-edit-password">Password:</label>
+                    <input
+                      id="auth-edit-password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Enter password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* FORM ERROR SECTION */}
-
             <div className="div-formgroup errors" aria-live="polite">
               {errors.map((err) => (
                 <p key={err} role="alert">
@@ -157,14 +267,13 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
             </div>
 
             {/* FORM ACTIONS SECTION */}
-
             <div className="div-formgroup actions">
               <button type="button" className="btn" onClick={onClose}>
                 Cancel
               </button>
 
               <button type="submit" className="btn orng" disabled={updating}>
-                {updating ? "updating..." : "Update"}
+                {updating ? "Updating..." : "Update"}
               </button>
             </div>
           </form>

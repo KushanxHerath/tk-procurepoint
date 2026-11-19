@@ -139,11 +139,21 @@
     background-color: #ffffff;
 }
 
+.ph-table-container .container-th {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
+}
+
+.ph-table-container .container-th::-webkit-scrollbar {
+    background: transparent;
+}
+
 .ph-table-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-gutter: stable;
     display: flex;
     flex-direction: column;
 }
@@ -153,7 +163,7 @@
     padding: 6px 10px;
     border-bottom: 1px solid #ececec;
     align-items: center;
-    transition: background-color 0.1s;
+    transition: background-color 0.1s ease;
     flex-shrink: 0;
 }
 
@@ -167,16 +177,6 @@
     font-size: 14px;
     font-weight: 500;
     color: #141414;
-    padding-right: 8px;
-}
-
-.ph-cell.ar {
-    padding-right: 0;
-    padding-left: 8px;
-}
-
-.ph-cell.ac {
-    padding-right: 0;
 }
 
 .ph-items-text {

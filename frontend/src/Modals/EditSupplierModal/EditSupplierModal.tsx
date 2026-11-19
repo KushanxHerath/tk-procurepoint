@@ -3,6 +3,7 @@ import "./EditSupplierModal.css";
 import type { Supplier } from "../../types/types";
 import { updateSingleSupplierById } from "../../services/supplierService";
 import { useSupplierStore } from "../../stores/supplierStore";
+import { formatPhoneInput, formatPhoneNumber } from "../../utility/formatting";
 
 interface EditSupplierModalProps {
     supplier: Supplier;
@@ -15,7 +16,10 @@ export function isValidPhoneNo(phone: string): boolean {
 }
 
 function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
-    const [supplierData, setSupplierData] = useState<Supplier>(supplier);
+    const [supplierData, setSupplierData] = useState<Supplier>({
+        ...supplier,
+        contactNo: formatPhoneInput(supplier.contactNo || ""),
+    });
     const [errors, setErrors] = useState<string[]>([]);
     const [updating, setUpdating] = useState(false);
 
@@ -27,7 +31,7 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
         }
 
         if (!isValidPhoneNo(supplierData.contactNo)) {
-            newErrors.push("Enter a valid phone number");
+            newErrors.push("Enter a valid 10-digit phone number.");
         }
 
         setErrors(newErrors);
@@ -39,22 +43,21 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
         try {
             e.preventDefault();
             if (!validateForm()) {
-                console.log("hi");
                 return;
             }
 
             setUpdating(true);
-            const result = await updateSingleSupplierById(
-                supplier._id ?? "",
-                supplierData,
-            );
+            await updateSingleSupplierById(supplier._id ?? "", {
+                ...supplierData,
+                name: supplierData.name.trim(),
+                contactNo: supplierData.contactNo.replace(/\s/g, ""),
+            });
 
             setUpdating(false);
             await useSupplierStore.getState().syncSuppliers();
             onClose();
         } catch (error) {
-            console.log("ERROR OCCURED");
-            setErrors([...errors, "Unknow error occured"]);
+            setErrors([...errors, "Unknown error occurred"]);
             console.error(error);
             setUpdating(false);
         }
@@ -81,12 +84,11 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
                         noValidate
                     >
                         {/* FORM INPUTS SECTION */}
-
                         <div className="div-formgroup inputs">
                             <div className="div-input">
-                                <label htmlFor="item-name">Name:</label>
+                                <label htmlFor="edit-supplier-name">Name:</label>
                                 <input
-                                    id="item-name"
+                                    id="edit-supplier-name"
                                     type="text"
                                     value={supplierData.name}
                                     onChange={(e) =>
@@ -99,18 +101,23 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
                             </div>
 
                             <div className="div-input">
-                                <label htmlFor="item-unit-price">
+                                <label htmlFor="edit-supplier-phone">
                                     Phone no:
                                 </label>
                                 <input
-                                    id="item-unit-price"
-                                    type="number"
-                                    placeholder={`Current - ${supplier.contactNo}`}
+                                    id="edit-supplier-phone"
+                                    className="mono"
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={12}
+                                    placeholder={`Current - ${formatPhoneNumber(supplier.contactNo)}`}
                                     value={supplierData.contactNo}
                                     onChange={(e) =>
                                         setSupplierData({
                                             ...supplierData,
-                                            contactNo: e.target.value.trim(),
+                                            contactNo: formatPhoneInput(
+                                                e.target.value,
+                                            ),
                                         })
                                     }
                                 />
@@ -118,7 +125,6 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
                         </div>
 
                         {/* FORM ERROR SECTION */}
-
                         <div
                             className="div-formgroup errors"
                             aria-live="polite"
@@ -131,7 +137,6 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
                         </div>
 
                         {/* FORM ACTIONS SECTION */}
-
                         <div className="div-formgroup actions">
                             <button
                                 type="button"
@@ -146,7 +151,7 @@ function EditSupplierModal({ supplier, onClose }: EditSupplierModalProps) {
                                 className="btn orng"
                                 disabled={updating}
                             >
-                                {updating ? "updating..." : "Update"}
+                                {updating ? "Updating..." : "Update"}
                             </button>
                         </div>
                     </form>

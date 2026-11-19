@@ -1,5 +1,6 @@
 const Counter = require("../models/counter.model");
 const Item = require("../models/item.model");
+const User = require("../models/user.model");
 /**
  * @param {import('express').Request} req
  * @param {import('express').Response} res
@@ -107,17 +108,95 @@ async function getSingleItemById(req, res) {
 async function updateSingleItembyId(req, res) {
     try {
         const { id } = req.params;
+        const { authUsername, authPassword, ...updatePayload } = req.body;
 
-        const updatedItem = await Item.findByIdAndUpdate(id, req.body, {
-            returnDocument: "after",
-            runValidators: true,
-        });
-
-        if (!updatedItem) {
+        const existingItem = await Item.findById(id);
+        if (!existingItem) {
             return res
                 .status(404)
                 .json({ success: false, message: "Item not found." });
         }
+
+        const isNameChanged =
+            typeof updatePayload.name === "string" &&
+            updatePayload.name.trim() !== existingItem.name.trim();
+
+        const currentRole = req.user?.role;
+
+        if (currentRole === "Owner") {
+            // Owner can edit both name and unitPrice directly
+        } else if (currentRole === "Manager") {
+            if (isNameChanged) {
+                if (!authUsername || !authPassword) {
+                    return res.status(401).json({
+                        success: false,
+                        message:
+                            "Owner credentials are required to change the name of an item.",
+                    });
+                }
+
+                const authUser = await User.findOne({
+                    username: String(authUsername).trim(),
+                });
+
+                if (
+                    !authUser ||
+                    !(await authUser.matchPassword(String(authPassword)))
+                ) {
+                    return res.status(401).json({
+                        success: false,
+                        message: "Invalid Owner username or password.",
+                    });
+                }
+
+                if (authUser.role !== "Owner") {
+                    return res.status(403).json({
+                        success: false,
+                        message:
+                            "Access denied! Only an Owner can authorize changing an item's name.",
+                    });
+                }
+            }
+        } else {
+            // Cashier
+            const allowedRoles = isNameChanged
+                ? ["Owner"]
+                : ["Manager", "Owner"];
+            const roleLabel = isNameChanged ? "Owner" : "Manager or Owner";
+
+            if (!authUsername || !authPassword) {
+                return res.status(401).json({
+                    success: false,
+                    message: `${roleLabel} credentials are required to edit this item.`,
+                });
+            }
+
+            const authUser = await User.findOne({
+                username: String(authUsername).trim(),
+            });
+
+            if (
+                !authUser ||
+                !(await authUser.matchPassword(String(authPassword)))
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    message: `Invalid ${roleLabel} username or password.`,
+                });
+            }
+
+            if (!allowedRoles.includes(authUser.role)) {
+                return res.status(403).json({
+                    success: false,
+                    message: `Access denied! Provided credentials do not belong to an authorized ${roleLabel}.`,
+                });
+            }
+        }
+
+        const updatedItem = await Item.findByIdAndUpdate(id, updatePayload, {
+            returnDocument: "after",
+            runValidators: true,
+        });
 
         res.status(200).json({
             success: true,
@@ -133,6 +212,58 @@ async function updateSingleItembyId(req, res) {
 async function deleteSingleItemById(req, res) {
     try {
         const { id } = req.params;
+        const { authUsername, authPassword } = req.body || {};
+        const currentRole = req.user?.role;
+
+        if (currentRole === "Owner") {
+            if (!authPassword) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Owner password is required to delete an item.",
+                });
+            }
+
+            const ownerUser = await User.findById(req.user._id);
+            if (
+                !ownerUser ||
+                !(await ownerUser.matchPassword(String(authPassword)))
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Invalid Owner password.",
+                });
+            }
+        } else {
+            if (!authUsername || !authPassword) {
+                return res.status(401).json({
+                    success: false,
+                    message:
+                        "Owner username and password are required to delete an item.",
+                });
+            }
+
+            const ownerUser = await User.findOne({
+                username: String(authUsername).trim(),
+            });
+
+            if (
+                !ownerUser ||
+                !(await ownerUser.matchPassword(String(authPassword)))
+            ) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Invalid Owner username or password.",
+                });
+            }
+
+            if (ownerUser.role !== "Owner") {
+                return res.status(403).json({
+                    success: false,
+                    message:
+                        "Access denied! Only an Owner can authorize deleting an item.",
+                });
+            }
+        }
 
         const deletedItem = await Item.findByIdAndDelete(id);
 

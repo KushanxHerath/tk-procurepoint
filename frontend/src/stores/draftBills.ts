@@ -1,44 +1,58 @@
-import DraftBills from "../Pages/DraftBills/DraftBills";
 import type { BillToCreate } from "../types/billTypes";
+import { floorToTwoDecimals, roundToTwoDecimals } from "../utility/formatting";
+
+function sanitizeDraftBill(bill: BillToCreate): BillToCreate {
+    return {
+        ...bill,
+        lastModified: new Date().toISOString(),
+        billRows: bill.billRows
+            .filter(
+                (row) =>
+                    Boolean(row.item_id) &&
+                    floorToTwoDecimals(row.qty) > 0 &&
+                    roundToTwoDecimals(row.billedUPrice) > 0,
+            )
+            .map((row) => ({
+                ...row,
+                qty: floorToTwoDecimals(row.qty),
+                billedUPrice: roundToTwoDecimals(row.billedUPrice),
+            })),
+    };
+}
 
 export function addDraftBill(newDraftBill: BillToCreate) {
-    // Current LocalDraftBills
+    const sanitized = sanitizeDraftBill(newDraftBill);
+    if (sanitized.billRows.length === 0) {
+        return;
+    }
+
     const localDraftBills: BillToCreate[] = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
 
-    if (
-        localDraftBills.find(
-            (draftBill) => draftBill.billId === newDraftBill.billId,
-        )
-    ) {
-        console.log("Updating Draft Bill");
-        localStorage.setItem(
-            "localDraftBills",
-            JSON.stringify(
-                localDraftBills.map((draftbill) =>
-                    draftbill.billId === newDraftBill.billId
-                        ? newDraftBill
-                        : draftbill,
-                ),
-            ),
-        );
-    } else {
-        console.log("Adding Draft Bill...");
-        localDraftBills.push(newDraftBill);
-        localStorage.setItem(
-            "localDraftBills",
-            JSON.stringify(localDraftBills),
-        );
-    }
+    const exists = localDraftBills.some(
+        (draftBill) => draftBill.billId === sanitized.billId,
+    );
+
+    const updatedList = exists
+        ? localDraftBills.map((draftBill) =>
+              draftBill.billId === sanitized.billId ? sanitized : draftBill,
+          )
+        : [sanitized, ...localDraftBills];
+
+    localStorage.setItem("localDraftBills", JSON.stringify(updatedList));
 }
 
 export function getAllDraftBills(): BillToCreate[] {
-    const localDrafBills = JSON.parse(
+    const localDraftBills: BillToCreate[] = JSON.parse(
         localStorage.getItem("localDraftBills") || "[]",
     );
 
-    return localDrafBills;
+    return [...localDraftBills].sort((a, b) => {
+        const tA = a.lastModified ? new Date(a.lastModified).getTime() : 0;
+        const tB = b.lastModified ? new Date(b.lastModified).getTime() : 0;
+        return (isNaN(tB) ? 0 : tB) - (isNaN(tA) ? 0 : tA);
+    });
 }
 
 export function deleteDraftBill(billId: string) {

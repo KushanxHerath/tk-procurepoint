@@ -3,6 +3,7 @@ import "./AddSupplierModal.css";
 import type { Supplier } from "../../types/types";
 import { createSingleSupplier } from "../../services/supplierService";
 import { useSupplierStore } from "../../stores/supplierStore";
+import { formatPhoneInput } from "../../utility/formatting";
 
 interface AddSupplierModalProps {
     onClose: () => void;
@@ -31,7 +32,7 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
         }
 
         if (!isValidPhoneNo(supplierData.contactNo)) {
-            newErrors.push("Enter a valid phone number");
+            newErrors.push("Enter a valid 10-digit phone number.");
         }
 
         setErrors(newErrors);
@@ -43,19 +44,20 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
         try {
             e.preventDefault();
             if (!validateForm()) {
-                console.log("hi");
                 return;
             }
 
             setAdding(true);
-            const result = await createSingleSupplier(supplierData);
+            await createSingleSupplier({
+                name: supplierData.name.trim(),
+                contactNo: supplierData.contactNo.replace(/\s/g, ""),
+            });
 
             setAdding(false);
             await useSupplierStore.getState().syncSuppliers();
             onClose();
         } catch (error) {
-            console.log("ERROR OCCURED");
-            setErrors([...errors, "Unknow error occured"]);
+            setErrors([...errors, "Unknown error occurred"]);
             console.error(error);
             setAdding(false);
         }
@@ -67,11 +69,11 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
                 className="container-modal edit"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="edit-supplier-title"
+                aria-labelledby="add-supplier-title"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="div-header">
-                    <h3 id="edit-supplier-title">Add Supplier</h3>
+                    <h3 id="add-supplier-title">Add Supplier</h3>
                 </div>
 
                 <div className="div-form modal">
@@ -81,12 +83,11 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
                         noValidate
                     >
                         {/* FORM INPUTS SECTION */}
-
                         <div className="div-formgroup inputs">
                             <div className="div-input">
-                                <label htmlFor="item-name">Name:</label>
+                                <label htmlFor="supplier-name">Name:</label>
                                 <input
-                                    id="item-name"
+                                    id="supplier-name"
                                     type="text"
                                     value={supplierData.name}
                                     onChange={(e) =>
@@ -99,18 +100,23 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
                             </div>
 
                             <div className="div-input">
-                                <label htmlFor="item-unit-price">
+                                <label htmlFor="supplier-contact-no">
                                     Phone no:
                                 </label>
                                 <input
-                                    id="item-unit-price"
-                                    type="number"
-                                    placeholder={`format: 070 XXX XXXX`}
+                                    id="supplier-contact-no"
+                                    className="mono"
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={12}
+                                    placeholder="070 XXX XXXX"
                                     value={supplierData.contactNo}
                                     onChange={(e) =>
                                         setSupplierData({
                                             ...supplierData,
-                                            contactNo: e.target.value.trim(),
+                                            contactNo: formatPhoneInput(
+                                                e.target.value,
+                                            ),
                                         })
                                     }
                                 />
@@ -118,7 +124,6 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
                         </div>
 
                         {/* FORM ERROR SECTION */}
-
                         <div
                             className="div-formgroup errors"
                             aria-live="polite"
@@ -131,7 +136,6 @@ function AddSupplierModal({ onClose }: AddSupplierModalProps) {
                         </div>
 
                         {/* FORM ACTIONS SECTION */}
-
                         <div className="div-formgroup actions">
                             <button
                                 type="button"

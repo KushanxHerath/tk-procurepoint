@@ -6,8 +6,9 @@ interface DeleteButtonProps {
 function DeleteButton({ onClickFunction }: DeleteButtonProps) {
   return (
     <button
+      type="button"
       onClick={onClickFunction}
-      className="btn orng btn-edit"
+      className="btn danger btn-delete"
       style={{ width: "30px", height: "25px", padding: 0 }}
     >
       <div

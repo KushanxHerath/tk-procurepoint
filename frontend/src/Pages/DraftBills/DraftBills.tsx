@@ -10,25 +10,31 @@ import {
     deleteDraftBill,
     getAllDraftBills,
 } from "../../stores/draftBills";
-import BillRow from "../POB/BillRow/BillRow";
 import type { Item } from "../../types/types";
 import { useItemStore } from "../../stores/itemStore";
 import {
-    decodeBillDate,
+    floorToTwoDecimals,
+    formatDraftLastModified,
+    formatFlooredQty,
     formatPrice,
+    formatRowNumber,
     getSinhalaName,
+    roundToTwoDecimals,
 } from "../../utility/formatting";
 import type { BillRowToCreate, BillToCreate } from "../../types/billTypes";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 import EditButton from "../../Components/EditButton/EditButton";
+import DeleteDraftBillModal from "../../Modals/DeleteDraftBillModal/DeleteDraftBillModal";
 import { generateEmptyBill, useBillStore } from "../../stores/billStore";
 import { useNavigate } from "react-router-dom";
 import { isEqual } from "lodash";
 
 interface DraftBillRowProps {
+    rowNo: number;
     billId: string;
     billRows: BillRowToCreate[];
     supplierName: string;
+    lastModified?: string;
     items: Item[];
     onEditRow: (billId: string) => void;
     onDeleteRow: (billId: string) => void;
@@ -38,19 +44,34 @@ function DraftBillRow(props: DraftBillRowProps) {
     function generateBillDescription(): string {
         const billRows = props.billRows;
         return billRows
-            .map(
-                (row) =>
-                    `${getSinhalaName(props.items.find((item) => item._id === row.item_id)?.name ?? "")} ${row.qty}`,
-            )
+            .map((row) => {
+                const rawName =
+                    row.itemName ||
+                    props.items.find((item) => item._id === row.item_id)
+                        ?.name ||
+                    "";
+                return `${getSinhalaName(rawName)} ${formatFlooredQty(row.qty)}`;
+            })
             .join(", ");
     }
 
+    const description = generateBillDescription();
+
     return (
         <div className="container-tr">
-            <div className="row al" style={{ width: "150px", flexGrow: 0 }}>
+            <div
+                className="row al mono"
+                style={{ width: "65px", flexGrow: 0 }}
+            >
+                {formatRowNumber(props.rowNo)}
+            </div>
+            <div
+                className="row al mono"
+                style={{ width: "160px", flexGrow: 0 }}
+            >
                 {props.billId}
             </div>
-            <div className="row al" style={{ width: "150px", flexGrow: 0 }}>
+            <div className="row al" style={{ width: "160px", flexGrow: 0 }}>
                 {props.supplierName}
             </div>
             <div
@@ -60,22 +81,37 @@ function DraftBillRow(props: DraftBillRowProps) {
                     flexGrow: 1,
                     flexShrink: 0,
                     overflow: "hidden",
+                    paddingRight: "12px",
                 }}
+                title={description}
             >
-                {generateBillDescription()}
+                <span
+                    style={{
+                        display: "block",
+                        width: "100%",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                    }}
+                >
+                    {description}
+                </span>
             </div>
-            <div className="row ar" style={{ width: "200px", flexGrow: 0 }}>
-                {decodeBillDate(props.billId)}
+            <div className="row ar" style={{ width: "180px", flexGrow: 0 }}>
+                {formatDraftLastModified(props.lastModified, props.billId)}
             </div>
-            <div className="row ar" style={{ width: "200px", flexGrow: 0 }}>
+            <div className="row ar" style={{ width: "180px", flexGrow: 0 }}>
                 {formatPrice(
                     props.billRows.reduce(
-                        (sum, row) => sum + row.billedUPrice * row.qty,
+                        (sum, row) =>
+                            sum +
+                            roundToTwoDecimals(row.billedUPrice) *
+                                floorToTwoDecimals(row.qty),
                         0,
                     ),
                 )}
             </div>
-            <div className="row ac" style={{ width: "200px", flexGrow: 0 }}>
+            <div className="row ac" style={{ width: "160px", flexGrow: 0 }}>
                 <EditButton
                     onClickFunction={() => props.onEditRow(props.billId)}
                 />
@@ -91,65 +127,138 @@ function DraftBills() {
     const navigate = useNavigate();
     const [draftBills, setDraftBills] =
         useState<BillToCreate[]>(getAllDraftBills());
+    const [billToDelete, setBillToDelete] = useState<BillToCreate | undefined>(
+        undefined,
+    );
 
     const items = useItemStore((state) => state.items);
 
     const columns: Column[] = [
-        { colName: "ID", width: "150px", flex: 0, alignment: "al" },
-        { colName: "Supplier", width: "150px", flex: 0, alignment: "al" },
+        { colName: "No.", width: "65px", flex: 0, alignment: "al" },
+        { colName: "ID", width: "160px", flex: 0, alignment: "al" },
+        { colName: "Supplier", width: "160px", flex: 0, alignment: "al" },
         { colName: "Items", width: "200px", flex: 1, alignment: "al" },
-        { colName: "Created At", width: "200px", flex: 0, alignment: "ar" },
-        { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
-        { colName: "Edit / Delete", width: "200px", flex: 0, alignment: "ac" },
+        { colName: "Last Modified", width: "180px", flex: 0, alignment: "ar" },
+        { colName: "Total", width: "180px", flex: 0, alignment: "ar" },
+        { colName: "Edit / Delete", width: "160px", flex: 0, alignment: "ac" },
     ];
 
-    function handleDeleteDraftBill(billId: string) {
+    function saveCurrentBillToDraftIfModified() {
+        const currentBill = useBillStore.getState().bill;
+        const validRows = currentBill.billRows.filter(
+            (r) =>
+                Boolean(r.item_id) &&
+                floorToTwoDecimals(r.qty) > 0 &&
+                roundToTwoDecimals(r.billedUPrice) > 0,
+        );
+
+        if (validRows.length === 0) return;
+
+        const cleanedOngoing: BillToCreate = {
+            ...currentBill,
+            billRows: validRows.map((r) => ({
+                ...r,
+                qty: floorToTwoDecimals(r.qty),
+                billedUPrice: roundToTwoDecimals(r.billedUPrice),
+            })),
+        };
+
+        const existingDraft = draftBills.find(
+            (dBill) => dBill.billId === cleanedOngoing.billId,
+        );
+
+        if (
+            !existingDraft ||
+            existingDraft.supplier_id !== cleanedOngoing.supplier_id ||
+            !isEqual(existingDraft.billRows, cleanedOngoing.billRows)
+        ) {
+            addDraftBill(cleanedOngoing);
+        }
+    }
+
+    function handleAddNewBill() {
+        saveCurrentBillToDraftIfModified();
+        useBillStore.setState({ bill: generateEmptyBill() });
+        navigate("/");
+    }
+
+    function handleConfirmDeleteDraftBill(billId: string) {
         deleteDraftBill(billId);
         setDraftBills(getAllDraftBills());
+        setBillToDelete(undefined);
+
+        // If the deleted draft bill was currently active in POB, reset POB to a new empty bill
+        if (useBillStore.getState().bill.billId === billId) {
+            useBillStore.setState({ bill: generateEmptyBill() });
+        }
     }
 
     function handleLoadDraftBill(billId: string) {
-        // checking if current bill is in the draft bill list and if not
-        // saving it before selecting the draft bill
-        useBillStore.getState().removeEmptyRows();
-        const onGoingBill = useBillStore.getState().bill;
-        const isInDraft = draftBills.find(
-            (dBill) => dBill.billId === onGoingBill.billId,
-        );
-        if (
-            onGoingBill.billRows.length !== 0 &&
-            (!isInDraft || !isEqual(isInDraft, onGoingBill ?? {}))
-        ) {
-            addDraftBill(onGoingBill);
-            console.log("SAVING THE CURRENT INVOICE BEFORE PROCCEEDING...");
-        }
+        saveCurrentBillToDraftIfModified();
 
-        //load draft bill to editing
-        const billToLoad = draftBills.find((bill) => bill.billId === billId);
-        useBillStore.setState({ bill: billToLoad });
+        const updatedDrafts = getAllDraftBills();
+        const billToLoad = updatedDrafts.find((bill) => bill.billId === billId);
+        if (billToLoad) {
+            useBillStore.setState({
+                bill: {
+                    ...billToLoad,
+                    billRows: billToLoad.billRows.map((row) => ({
+                        ...row,
+                        key: row.key || crypto.randomUUID(),
+                    })),
+                },
+            });
+        }
         navigate("/");
     }
 
     return (
         <>
+            {billToDelete && (
+                <DeleteDraftBillModal
+                    draftBill={billToDelete}
+                    onClose={() => setBillToDelete(undefined)}
+                    onConfirmDelete={handleConfirmDeleteDraftBill}
+                />
+            )}
+
             <ButtonList>
-                <button className="btn orng">+ Add Bill</button>
+                <button
+                    type="button"
+                    className="btn orng"
+                    onClick={handleAddNewBill}
+                >
+                    + Add Bill
+                </button>
                 <div style={{ flexGrow: 1 }}></div>
             </ButtonList>
 
             <div className="container-table">
                 <TableHeader columns={columns} />
-                {draftBills.map((bill) => (
+                {draftBills.map((bill, index) => (
                     <DraftBillRow
                         items={items}
-                        key={crypto.randomUUID()}
+                        key={bill.billId}
+                        rowNo={index + 1}
                         billId={bill.billId}
                         billRows={bill.billRows}
                         supplierName={bill.supplierName}
-                        onDeleteRow={handleDeleteDraftBill}
+                        lastModified={bill.lastModified}
+                        onDeleteRow={(id) =>
+                            setBillToDelete(
+                                draftBills.find((b) => b.billId === id),
+                            )
+                        }
                         onEditRow={handleLoadDraftBill}
                     />
                 ))}
+            </div>
+
+            <div className="table-footer-bar">
+                <div className="table-records-count">
+                    {draftBills.length} draft{" "}
+                    {draftBills.length === 1 ? "bill" : "bills"} found
+                </div>
             </div>
         </>
     );

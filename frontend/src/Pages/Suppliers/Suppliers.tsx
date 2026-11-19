@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
     TableHeader,
     type Column,
@@ -26,9 +26,9 @@ function Suppliers() {
     const syncSuppliers = useSupplierStore((state) => state.syncSuppliers);
 
     const columns: Column[] = [
-        { colName: "No", width: "50px", flex: 0, alignment: "al" },
+        { colName: "No.", width: "65px", flex: 0, alignment: "al" },
         { colName: "Supplier name", width: "", flex: 1, alignment: "al" },
-        { colName: "Contact no.", width: "150px", flex: 0, alignment: "ar" },
+        { colName: "Contact no.", width: "160px", flex: 0, alignment: "ar" },
         { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
     ];
 
@@ -42,10 +42,6 @@ function Suppliers() {
             setSupplierToDelete(undefined);
         }
     }
-
-    useEffect(() => {
-        console.log("Supplier to delete : ", supplierToDelete);
-    });
 
     return (
         <>
@@ -69,6 +65,7 @@ function Suppliers() {
             )}
             <ButtonList>
                 <button
+                    type="button"
                     className="btn orng"
                     onClick={() => setShowSupplierModal(true)}
                 >
@@ -86,7 +83,7 @@ function Suppliers() {
                 <TableHeader columns={columns} />
                 {suppliers.map((supplier, index) => (
                     <SupplierRow
-                        key={index}
+                        key={supplier._id || index}
                         rowNo={index + 1}
                         supplier={supplier}
                         onEditBtnPressed={(supplier: Supplier) =>
@@ -97,6 +94,13 @@ function Suppliers() {
                         }
                     />
                 ))}
+            </div>
+
+            <div className="table-footer-bar">
+                <div className="table-records-count">
+                    {suppliers.length}{" "}
+                    {suppliers.length === 1 ? "supplier" : "suppliers"} found
+                </div>
             </div>
         </>
     );

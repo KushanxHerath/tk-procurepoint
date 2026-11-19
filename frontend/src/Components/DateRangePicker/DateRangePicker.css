@@ -301,6 +301,9 @@
     border-radius: 5px;
     font: 600 13px var(--drp-font);
     cursor: pointer;
+    transition:
+        background-color 0.12s,
+        border-color 0.12s;
 }
 
 .drp-btn--cancel {

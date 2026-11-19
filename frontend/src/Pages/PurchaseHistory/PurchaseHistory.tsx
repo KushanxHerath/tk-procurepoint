@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Select, { type StylesConfig } from "react-select";
+import Select from "react-select";
 import { Eye } from "lucide-react";
 import DateRangePicker from "../../Components/DateRangePicker/DateRangePicker";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
@@ -22,6 +22,7 @@ import {
     formatPrice,
     formatRowNumber,
 } from "../../utility/formatting";
+import { createUnifiedSelectStyles } from "../../utility/selectStyles";
 import "./PurchaseHistory.css";
 
 interface SupplierOption {
@@ -32,9 +33,14 @@ interface SupplierOption {
     formattedPhone: string;
 }
 
+interface SortOptionItem {
+    value: BillSortOption;
+    label: string;
+}
+
 const UNKNOWN_SUPPLIER_ID = "6aed834a6ab8f052b5c65112";
 
-const SORT_OPTIONS: { value: BillSortOption; label: string }[] = [
+const SORT_OPTIONS: SortOptionItem[] = [
     { value: "date_desc", label: "Date (Latest - Old)" },
     { value: "date_asc", label: "Date (Old - Latest)" },
     { value: "supplier_asc", label: "Supplier A-Z" },
@@ -45,98 +51,29 @@ const SORT_OPTIONS: { value: BillSortOption; label: string }[] = [
 
 const TABLE_COLUMNS: Column[] = [
     { colName: "No.", width: "65px", flex: 0, alignment: "al" },
-    { colName: "Bill Id", width: "150px", flex: 0, alignment: "al" },
+    { colName: "Bill Id", width: "160px", flex: 0, alignment: "al" },
     { colName: "Date", width: "130px", flex: 0, alignment: "al" },
     { colName: "Supplier", width: "190px", flex: 0, alignment: "al" },
     { colName: "Items", width: "220px", flex: 1, alignment: "al" },
-    { colName: "Total", width: "150px", flex: 0, alignment: "ar" },
-    { colName: "View", width: "95px", flex: 0, alignment: "ac" },
+    {
+        colName: "Total",
+        width: "165px",
+        flex: 0,
+        alignment: "ar",
+        paddingRight: "28px",
+    },
+    { colName: "View", width: "115px", flex: 0, alignment: "ac" },
 ];
 
-const supplierSelectStyles: StylesConfig<SupplierOption, false> = {
-    control: (base, state) => ({
-        ...base,
-        minHeight: "38px",
-        height: "38px",
-        width: "280px",
-        fontSize: "14px",
-        backgroundColor: "#f5f5f5",
-        borderRadius: "6px",
-        borderColor: state.isFocused ? "#fd6100" : "#b9b9b9",
-        boxShadow: state.isFocused
-            ? "0 0 0 3px rgba(253, 97, 0, 0.15)"
-            : "none",
-        cursor: state.isDisabled ? "not-allowed" : "pointer",
-        "&:hover": {
-            borderColor: state.isFocused ? "#fd6100" : "#8f8f8f",
-        },
-    }),
-    valueContainer: (base) => ({
-        ...base,
-        height: "36px",
-        padding: "0 10px",
-    }),
-    input: (base) => ({
-        ...base,
-        margin: 0,
-        padding: 0,
-        color: "#3b322b",
-        fontWeight: 500,
-    }),
-    singleValue: (base) => ({
-        ...base,
-        color: "#3b322b",
-        fontWeight: 500,
-    }),
-    placeholder: (base) => ({
-        ...base,
-        color: "#3b322b",
-        fontWeight: 500,
-    }),
-    indicatorsContainer: (base) => ({
-        ...base,
-        height: "36px",
-    }),
-    dropdownIndicator: (base) => ({
-        ...base,
-        padding: "0 6px",
-        color: "#8b7d75",
-        "&:hover": {
-            color: "#fd6100",
-        },
-    }),
-    clearIndicator: (base) => ({
-        ...base,
-        padding: "0 4px",
-        color: "#8b7d75",
-        "&:hover": {
-            color: "#fd6100",
-        },
-    }),
-    menu: (base) => ({
-        ...base,
-        width: "300px",
-        borderRadius: "6px",
-        border: "1px solid #d9d9d9",
-        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
-        zIndex: 30,
-    }),
-    option: (base, state) => ({
-        ...base,
-        fontSize: "14px",
-        padding: "8px 12px",
-        cursor: "pointer",
-        backgroundColor: state.isSelected
-            ? "#fd6100"
-            : state.isFocused
-              ? "#fff7e9"
-              : "#ffffff",
-        color: state.isSelected ? "#ffffff" : "#3b322b",
-        "&:active": {
-            backgroundColor: state.isSelected ? "#fd6100" : "#fde2cf",
-        },
-    }),
-};
+const supplierSelectStyles = createUnifiedSelectStyles<SupplierOption>({
+    width: "280px",
+    menuWidth: "300px",
+});
+
+const sortSelectStyles = createUnifiedSelectStyles<SortOptionItem>({
+    width: "255px",
+    menuWidth: "265px",
+});
 
 /**
  * Builds the pagination sequence with ellipses matching the reference bar:
@@ -269,6 +206,12 @@ function PurchaseHistory() {
         );
     }, [draftSupplierId, supplierOptions]);
 
+    const selectedSortOption = useMemo<SortOptionItem>(() => {
+        return (
+            SORT_OPTIONS.find((opt) => opt.value === sort) ?? SORT_OPTIONS[0]
+        );
+    }, [sort]);
+
     // "Go to Page" input handling
     const [pageInput, setPageInput] = useState<string>(String(page));
     const originPageRef = useRef<number>(page);
@@ -354,7 +297,7 @@ function PurchaseHistory() {
                                         {option.name}
                                     </span>
                                     {option.formattedPhone && (
-                                        <span className="ph-supplier-phone">
+                                        <span className="ph-supplier-phone mono">
                                             {option.formattedPhone}
                                         </span>
                                     )}
@@ -386,24 +329,20 @@ function PurchaseHistory() {
 
                 <div className="ph-sort-group">
                     <div className="ph-control-item">
-                        <label htmlFor="ph-sort-select" className="ph-label">
-                            Sort by:
-                        </label>
-                        <select
-                            id="ph-sort-select"
-                            className="ph-sort-select"
-                            value={sort}
-                            disabled={isLoading}
-                            onChange={(e) =>
-                                setSort(e.target.value as BillSortOption)
-                            }
-                        >
-                            {SORT_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                </option>
-                            ))}
-                        </select>
+                        <span className="ph-label">Sort by:</span>
+                        <Select<SortOptionItem, false>
+                            styles={sortSelectStyles}
+                            options={SORT_OPTIONS}
+                            value={selectedSortOption}
+                            isSearchable={false}
+                            isClearable={false}
+                            isDisabled={isLoading}
+                            onChange={(option) => {
+                                if (option) {
+                                    setSort(option.value);
+                                }
+                            }}
+                        />
                     </div>
 
                     <div className="ph-refresh-wrap">
@@ -461,9 +400,12 @@ function PurchaseHistory() {
                             );
 
                             return (
-                                <div key={bill._id || bill.billId} className="ph-tr">
+                                <div
+                                    key={bill._id || bill.billId}
+                                    className="ph-tr"
+                                >
                                     <div
-                                        className={`ph-cell ${TABLE_COLUMNS[0].alignment}`}
+                                        className={`ph-cell mono ${TABLE_COLUMNS[0].alignment}`}
                                         style={{
                                             width: TABLE_COLUMNS[0].width,
                                             flexGrow: TABLE_COLUMNS[0].flex,
@@ -473,7 +415,7 @@ function PurchaseHistory() {
                                     </div>
 
                                     <div
-                                        className={`ph-cell ${TABLE_COLUMNS[1].alignment}`}
+                                        className={`ph-cell mono ${TABLE_COLUMNS[1].alignment}`}
                                         style={{
                                             width: TABLE_COLUMNS[1].width,
                                             flexGrow: TABLE_COLUMNS[1].flex,
@@ -508,6 +450,7 @@ function PurchaseHistory() {
                                             width: TABLE_COLUMNS[4].width,
                                             flexGrow: TABLE_COLUMNS[4].flex,
                                             minWidth: 0,
+                                            paddingRight: "12px",
                                         }}
                                         title={itemsSummary}
                                     >
@@ -521,6 +464,8 @@ function PurchaseHistory() {
                                         style={{
                                             width: TABLE_COLUMNS[5].width,
                                             flexGrow: TABLE_COLUMNS[5].flex,
+                                            paddingRight:
+                                                TABLE_COLUMNS[5].paddingRight,
                                         }}
                                     >
                                         {formatPrice(billTotal)}
@@ -535,7 +480,7 @@ function PurchaseHistory() {
                                     >
                                         <button
                                             type="button"
-                                            className="btn ph-view-btn"
+                                            className="btn orng ph-view-btn"
                                             onClick={() => handleViewBill(bill)}
                                         >
                                             <Eye size={14} />

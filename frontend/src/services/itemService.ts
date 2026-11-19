@@ -81,10 +81,14 @@ export async function updateSingleItemById(id: string, data: any) {
 }
 
 //DELETE
-export async function deleteSingleItemById(id: string) {
+export async function deleteSingleItemById(
+  id: string,
+  credentials?: { authUsername?: string; authPassword?: string },
+) {
   const result = await httpRequest<SingleItemSuccessResponse>({
     url: `/items/${id}`,
     method: "DELETE",
+    data: credentials,
   });
 
   console.log("Item Deleted Succesfully !");

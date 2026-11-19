@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Pliant:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&display=swap");
 
 @font-face {
     font-family: "SinhalaAuto";
@@ -13,6 +14,12 @@
     font-family: "Poppins", "Noto Sans Sinhala", sans-serif;
     font-weight: 300;
     box-sizing: border-box;
+}
+
+.mono,
+.mono * {
+    font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-variant-numeric: tabular-nums;
 }
 
 html,
@@ -34,31 +41,126 @@ div.orng {
     background-color: #fd6100;
 }
 
+/* ---------- Consistent Button Hierarchy ---------- */
 .btn {
     box-sizing: border-box;
     border-radius: 5px;
-    font-size: 16px;
-    border: none;
-    padding: 5px 10px;
+    font-size: 15px;
+    padding: 6px 14px;
     font-weight: 500;
+    background-color: #f7eee6;
+    border: 1px solid #8c7e70;
+    color: #3b322b;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        opacity 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.08s ease;
 }
 
-button.bo {
+.btn:hover:not(:disabled) {
+    background-color: #eddccb;
+    border-color: #6e6256;
+}
+
+.btn:active:not(:disabled) {
+    background-color: #e2cbb5;
+}
+
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Secondary Outline Button (.btn.bo) */
+button.bo,
+.btn.bo {
     color: #8b7d75;
     background-color: transparent;
     border: 1px solid #8b7d75;
 }
 
-button.orng {
-    background-color: #fd6100;
-    border: 1px solid #fd6100;
-    color: white;
+button.bo:hover:not(:disabled),
+.btn.bo:hover:not(:disabled) {
+    background-color: #fff7e9;
+    border-color: #fd6100;
+    color: #fd6100;
 }
 
-button.orng:disabled {
+button.bo:active:not(:disabled),
+.btn.bo:active:not(:disabled) {
+    background-color: #fde2cf;
+    border-color: #e05500;
+    color: #e05500;
+}
+
+button.bo:disabled,
+.btn.bo:disabled {
+    background-color: #f5f5f5;
+    border-color: #d0c8c2;
+    color: #b8aea5;
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+/* Primary Orange Button (.btn.orng) */
+button.orng,
+.btn.orng {
+    background-color: #fd6100;
+    border: 1px solid #fd6100;
+    color: #ffffff;
+}
+
+button.orng:hover:not(:disabled),
+.btn.orng:hover:not(:disabled) {
+    background-color: #e05500;
+    border-color: #e05500;
+}
+
+button.orng:active:not(:disabled),
+.btn.orng:active:not(:disabled) {
+    background-color: #c94c00;
+    border-color: #c94c00;
+}
+
+button.orng:disabled,
+.btn.orng:disabled {
     background-color: #fdb080;
     cursor: not-allowed;
     border: 1px solid #c97c4c;
+    color: #ffffff;
+    opacity: 0.85;
+}
+
+/* Danger Red Button (.btn.danger) */
+button.danger,
+.btn.danger {
+    background-color: #dc2626;
+    border: 1px solid #dc2626;
+    color: #ffffff;
+}
+
+button.danger:hover:not(:disabled),
+.btn.danger:hover:not(:disabled) {
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+}
+
+button.danger:active:not(:disabled),
+.btn.danger:active:not(:disabled) {
+    background-color: #991b1b;
+    border-color: #991b1b;
+}
+
+button.danger:disabled,
+.btn.danger:disabled {
+    background-color: #fca5a5;
+    border: 1px solid #f87171;
+    color: #ffffff;
+    cursor: not-allowed;
+    opacity: 0.85;
 }
 
 .container-table {
@@ -82,9 +184,32 @@ button.orng:disabled {
     display: flex;
 }
 
+.container-tr {
+    transition: background-color 0.1s ease;
+}
+
+.container-tr:hover {
+    background-color: #fffaf3;
+}
+
 .container-tr div {
     font-weight: 500;
     color: rgb(20, 20, 20);
+}
+
+.table-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding: 4px 2px;
+    flex-shrink: 0;
+}
+
+.table-records-count {
+    font-size: 14px;
+    font-weight: 500;
+    color: #8b7d75;
 }
 
 .al {

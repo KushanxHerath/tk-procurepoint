@@ -1,27 +1,28 @@
-import React from "react";
 import DeleteButton from "../../../Components/DeleteButton/DeleteButton";
 import EditButton from "../../../Components/EditButton/EditButton";
-import { formatPhoneNumber } from "../../../utility/formatting";
-
-// const columns: Column[] = [
-//     { colName: "No", width: "50px", flex: 0, alignment: "al" },
-//     { colName: "Supplier name", width: "", flex: 1, alignment: "al" },
-//     { colName: "Contact no.", width: "200px", flex: 0, alignment: "al" },
-//     { colName: "Edit/Delete", width: "150px", flex: 0, alignment: "ac" },
-// ];
+import {
+    formatPhoneNumber,
+    formatRowNumber,
+} from "../../../utility/formatting";
 
 function SupplierRow(props: any) {
     const { supplier } = props;
     return (
         <div className="container-tr">
-            <div className="row al" style={{ flexGrow: 0, width: "50px" }}>
-                {props.rowNo}
+            <div
+                className="row al mono"
+                style={{ flexGrow: 0, width: "65px" }}
+            >
+                {formatRowNumber(props.rowNo)}
             </div>
 
             <div className="row al" style={{ flexGrow: 1, width: "" }}>
                 {supplier.name}
             </div>
-            <div className="row ar" style={{ flexGrow: 0, width: "150px" }}>
+            <div
+                className="row ar mono"
+                style={{ flexGrow: 0, width: "160px" }}
+            >
                 {formatPhoneNumber(supplier.contactNo)}
             </div>
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>

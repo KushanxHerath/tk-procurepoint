@@ -15,12 +15,13 @@ import {
     formatDate,
     formatPhoneNumber,
     formatPrice,
+    formatRowNumber,
 } from "../../utility/formatting";
 import "../POB/POB.css";
 import "./ViewBill.css";
 
 const VIEW_BILL_COLUMNS: Column[] = [
-    { colName: "No", width: "50px", flex: 0, alignment: "al" },
+    { colName: "No.", width: "65px", flex: 0, alignment: "al" },
     { colName: "Item Name", flex: 1, alignment: "al" },
     { colName: "Qty", width: "150px", flex: 0, alignment: "ac" },
     { colName: "Billed U.Price", width: "150px", flex: 0, alignment: "ac" },
@@ -103,7 +104,7 @@ function ViewBill() {
                 <div className="vb-header-info">
                     <div className="vb-header-item">
                         <span className="vb-header-label">Invoice ID:</span>
-                        <span className="vb-header-value">
+                        <span className="vb-header-value mono">
                             {bill?.billId || identifier || "—"}
                         </span>
                     </div>
@@ -113,7 +114,7 @@ function ViewBill() {
                         <span className="vb-header-value">
                             {bill?.supplierName || "—"}
                             {supplierPhone && (
-                                <span className="vb-supplier-phone">
+                                <span className="vb-supplier-phone mono">
                                     ({supplierPhone})
                                 </span>
                             )}
@@ -162,10 +163,10 @@ function ViewBill() {
                                     className="container-tr"
                                 >
                                     <div
-                                        className="row al"
-                                        style={{ flexGrow: 0, width: "50px" }}
+                                        className="row al mono"
+                                        style={{ flexGrow: 0, width: "65px" }}
                                     >
-                                        {index + 1}
+                                        {formatRowNumber(index + 1)}
                                     </div>
 
                                     <div
@@ -203,6 +204,14 @@ function ViewBill() {
 
                 <div className="div-total orng">
                     GRAND TOTAL : {formatPrice(grandTotal)}
+                </div>
+            </div>
+
+            <div className="table-footer-bar">
+                <div className="table-records-count">
+                    {bill?.billRows?.length ?? 0}{" "}
+                    {(bill?.billRows?.length ?? 0) === 1 ? "item" : "items"} in
+                    invoice
                 </div>
             </div>
         </>

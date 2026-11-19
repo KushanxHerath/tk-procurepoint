@@ -38,11 +38,16 @@ router.get(
 router.patch(
   "/:id",
   protect,
-  authorize("Manager", "Owner"),
+  authorize("Cashier", "Manager", "Owner"),
   updateSingleItembyId,
 );
 
 //DELETE
-router.delete("/:id", protect, authorize("Owner"), deleteSingleItemById);
+router.delete(
+  "/:id",
+  protect,
+  authorize("Cashier", "Manager", "Owner"),
+  deleteSingleItemById,
+);
 
 module.exports = router;
