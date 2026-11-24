@@ -36,7 +36,8 @@
 
 .vb-table-container {
     position: relative;
-    padding-bottom: 44px;
+    overflow: hidden;
+    padding-bottom: 0;
 }
 
 .vb-table-body {

@@ -1,0 +1,560 @@
+.reports-page {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* ---------- Global Controls Bar ---------- */
+.reports-controls-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+
+.reports-controls-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.reports-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.reports-presets {
+    display: inline-flex;
+    align-items: center;
+    background-color: #fffbf7;
+    border: 1px solid #dfd2c5;
+    border-radius: 7px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.reports-preset-btn {
+    height: 30px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #574c45;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.reports-preset-btn:hover:not(.active) {
+    background-color: #fff3e0;
+    color: #141414;
+}
+
+.reports-preset-btn.active {
+    background-color: #fd6100;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.reports-export-btn {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+/* ---------- Scrollable Analytical Content ---------- */
+.reports-scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 4px;
+    padding-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ---------- KPI Cards Row ---------- */
+.reports-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+}
+
+@media (max-width: 1220px) {
+    .reports-kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 780px) {
+    .reports-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.reports-kpi-card {
+    background-color: #ffffff;
+    border: 1px solid #e4d8cc;
+    border-top: 3px solid #fd6100;
+    border-radius: 9px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 3px 10px rgba(44, 36, 33, 0.04);
+}
+
+.reports-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.reports-kpi-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #786b62;
+}
+
+.reports-kpi-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background-color: #fff7e9;
+    color: #fd6100;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.reports-kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #141414;
+    line-height: 1.2;
+}
+
+.reports-kpi-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: #8b7d75;
+    margin-right: 4px;
+}
+
+.reports-kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.reports-kpi-delta--up {
+    color: #16a34a;
+}
+
+.reports-kpi-delta--down {
+    color: #dc2626;
+}
+
+.reports-kpi-delta--flat {
+    color: #8b7d75;
+}
+
+/* ---------- 2x2 Clean Flat Charts Grid ---------- */
+.reports-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 1120px) {
+    .reports-charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.reports-panel {
+    background-color: #ffffff;
+    border: 1px solid #dfd3c8;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(44, 36, 33, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.reports-panel-header {
+    background-color: #fffbf7;
+    border-bottom: 1px solid #efe3d6;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.reports-panel-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reports-panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #141414;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.reports-panel-sub {
+    font-size: 11.5px;
+    color: #8b7d75;
+}
+
+.reports-panel-body {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Segment Toggle (Spend vs Qty) */
+.reports-toggle-group {
+    display: inline-flex;
+    background-color: #f4ece3;
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.reports-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #574c45;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.reports-toggle-btn.active {
+    background-color: #fd6100;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* ---------- Chart 1: Spend Trend SVG Bar Chart ---------- */
+.trend-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 250px;
+}
+
+.trend-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.trend-bar {
+    fill: #fd6100;
+    transition: fill 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+}
+
+.trend-bar:hover {
+    fill: #d94e00;
+}
+
+.trend-tooltip {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    background-color: #2c2421;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 12px;
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    z-index: 5;
+}
+
+/* ---------- Chart 2: Top Procured Items Horizontal Bars ---------- */
+.top-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.top-item-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.top-item-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.top-item-name {
+    font-weight: 600;
+    color: #1f2937;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.top-item-val {
+    font-weight: 600;
+    color: #3b322b;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.top-item-share {
+    font-size: 11.5px;
+    color: #8b7d75;
+    margin-left: 6px;
+}
+
+.top-item-track {
+    height: 8px;
+    width: 100%;
+    background-color: #f3ece4;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.top-item-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #fd6100 0%, #fb923c 100%);
+    transition: width 0.3s ease;
+}
+
+.top-item-fill--qty {
+    background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+}
+
+/* ---------- Chart 3: Top Suppliers Donut + Ranked List ---------- */
+.suppliers-split {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 18px;
+    align-items: center;
+}
+
+@media (max-width: 640px) {
+    .suppliers-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+.donut-wrap {
+    position: relative;
+    width: 175px;
+    height: 175px;
+    margin: 0 auto;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding: 16px;
+}
+
+.donut-center-label {
+    font-size: 11px;
+    color: #8b7d75;
+    font-weight: 600;
+}
+
+.donut-center-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #141414;
+}
+
+.supplier-rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.supplier-rank-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background-color: #fffbf7;
+    border: 1px solid #f0e4d7;
+}
+
+.supplier-rank-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.supplier-color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.supplier-rank-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #141414;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.supplier-rank-bills {
+    font-size: 11.5px;
+    color: #8b7d75;
+}
+
+.supplier-rank-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.supplier-rank-spend {
+    text-align: right;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3b322b;
+}
+
+.supplier-drilldown-btn {
+    border: 1px solid #e5cdb4;
+    background-color: #ffffff;
+    color: #fd6100;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.supplier-drilldown-btn:hover {
+    background-color: #fff7e9;
+    border-color: #fd6100;
+}
+
+/* ---------- Chart 4: Price Variance / Inflation Table ---------- */
+.variance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.variance-table th {
+    text-align: left;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #786b62;
+    background-color: #f8f9fb;
+    border-bottom: 1px solid #e5ddd5;
+}
+
+.variance-table th.num,
+.variance-table td.num {
+    text-align: right;
+}
+
+.variance-table td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #f2ebe3;
+    color: #1f2937;
+    font-weight: 500;
+}
+
+.variance-table tr:hover td {
+    background-color: #fffaf3;
+}
+
+.variance-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.variance-pill--up {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.variance-pill--down {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.variance-pill--flat {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+.reports-empty {
+    min-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8b7d75;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+}

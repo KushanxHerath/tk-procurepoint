@@ -96,3 +96,55 @@ export async function deleteSingleItemById(
   console.log(result);
   return result;
 }
+
+// DAILY PRICING STATUS & BULK PRICE UPDATE
+export interface DailyPriceStatusResponse {
+  success: boolean;
+  data: {
+    date: string;
+    isDone: boolean;
+    log: {
+      date: string;
+      status: "updated" | "already_done";
+      updatedByName?: string;
+      itemsUpdatedCount?: number;
+      updatedAt?: string;
+    } | null;
+  };
+}
+
+export interface BulkItemPriceUpdateEntry {
+  _id: string;
+  unitPrice: number;
+  minUnitPrice?: number;
+  maxUnitPrice?: number;
+}
+
+export async function getDailyPriceStatus(date: string) {
+  return httpRequest<DailyPriceStatusResponse>({
+    url: "/items/daily-price-status",
+    method: "GET",
+    params: { date },
+  });
+}
+
+export async function markDailyPricesDone(date: string) {
+  return httpRequest<{ success: boolean; message: string }>({
+    url: "/items/daily-price-status/mark-done",
+    method: "POST",
+    data: { date },
+  });
+}
+
+export async function bulkUpdateItemPrices(payload: {
+  updates: BulkItemPriceUpdateEntry[];
+  date: string;
+  authUsername?: string;
+  authPassword?: string;
+}) {
+  return httpRequest<MultipleItemSuccessResponse & { updatedCount?: number }>({
+    url: "/items/bulk-prices",
+    method: "PATCH",
+    data: payload,
+  });
+}

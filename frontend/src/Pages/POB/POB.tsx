@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import Select from "react-select";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Select, { type SelectInstance } from "react-select";
 import axios from "axios";
 import isEqual from "lodash/isEqual";
 import { TableHeader } from "../../Components/TableHeader/TableHeader";
 import type { Column } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
+import DailyPriceNotice from "../../Components/DailyPriceNotice/DailyPriceNotice";
 import "./POB.css";
-import BillRow from "./BillRow/BillRow";
+import BillRow, { type ItemOption } from "./BillRow/BillRow";
 import {
     generateEmptyBill,
     generateEmptyBillRow,
@@ -52,7 +53,7 @@ const columns: Column[] = [
     { colName: "Qty", width: "150px", flex: 0, alignment: "ac" },
     { colName: "Billed U.Price", width: "150px", flex: 0, alignment: "ac" },
     { colName: "Total", width: "200px", flex: 0, alignment: "ar" },
-    { colName: "Delete", width: "100px", flex: 0, alignment: "ar" },
+    { colName: "Remove", width: "100px", flex: 0, alignment: "ac" },
 ];
 
 function normalizeRowsForComparison(rows: BillRowToCreate[]) {
@@ -73,6 +74,12 @@ function POB() {
 
     const { billRows } = bill;
 
+    const supplierSelectRef =
+        useRef<SelectInstance<SupplierOption, false>>(null);
+    const itemSelectRefs = useRef<
+        Map<number, SelectInstance<ItemOption, false>>
+    >(new Map());
+
     const [showUpdateModal, setShowUpdateModal] = useState(false);
     const [saveValidationTriggered, setSaveValidationTriggered] =
         useState(false);
@@ -86,7 +93,6 @@ function POB() {
         errors: [],
     });
 
-    // Track a version counter whenever a draft is saved/updated so comparison re-evaluates
     const [draftSyncTick, setDraftSyncTick] = useState(0);
 
     const [isDraft, setIsDraft] = useState<boolean>(() => {
@@ -105,6 +111,36 @@ function POB() {
         );
         setSaveValidationTriggered(false);
     }, [bill.billId]);
+
+    const registerItemSelectRef = useCallback(
+        (
+            rowNo: number,
+            instance: SelectInstance<ItemOption, false> | null,
+        ) => {
+            if (instance) {
+                itemSelectRefs.current.set(rowNo, instance);
+            } else {
+                itemSelectRefs.current.delete(rowNo);
+            }
+        },
+        [],
+    );
+
+    const handleAdvanceToNextRow = useCallback((currentRowNo: number) => {
+        const nextRowNo = currentRowNo + 1;
+        const currentRows = useBillStore.getState().bill.billRows;
+
+        if (nextRowNo > currentRows.length) {
+            useBillStore.getState().addBillRow();
+        }
+
+        setTimeout(() => {
+            const nextSelect = itemSelectRefs.current.get(nextRowNo);
+            if (nextSelect) {
+                nextSelect.focus();
+            }
+        }, 20);
+    }, []);
 
     const supplierOptions = useMemo<SupplierOption[]>(() => {
         const list = [...suppliers];
@@ -148,7 +184,6 @@ function POB() {
 
     const hasAnySelectedItem = selectedRows.length > 0;
 
-    // Check whether the current bill has any changes compared to the saved draft in localStorage
     const isUnchangedFromDraft = useMemo(() => {
         if (!isDraft) return false;
         const drafts: BillToCreate[] = JSON.parse(
@@ -165,7 +200,14 @@ function POB() {
                 normalizeRowsForComparison(billRows),
             )
         );
-    }, [isDraft, bill.billId, bill.supplier_id, bill.supplierName, billRows, draftSyncTick]);
+    }, [
+        isDraft,
+        bill.billId,
+        bill.supplier_id,
+        bill.supplierName,
+        billRows,
+        draftSyncTick,
+    ]);
 
     const isDraftButtonDisabled =
         !hasAnySelectedItem || (isDraft && isUnchangedFromDraft);
@@ -177,8 +219,9 @@ function POB() {
           : undefined;
 
     function handleSaveAsDraft() {
+        if (isDraftButtonDisabled) return;
+
         const currentBill = useBillStore.getState().bill;
-        // Remove only rows where item is not selected (0.00 qty or billedUPrice can stay in drafts)
         const rowsWithSelectedItem = currentBill.billRows
             .filter((row) => Boolean(row.item_id))
             .map((row) => ({
@@ -261,6 +304,13 @@ function POB() {
     }
 
     async function handleSave() {
+        if (saveModalState.open) return;
+
+        // Blur active input first so any typed qty/price commits cleanly before validation
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
         setSaveValidationTriggered(true);
         const currentBill = useBillStore.getState().bill;
         const rowsWithItems = currentBill.billRows.filter((row) =>
@@ -336,7 +386,6 @@ function POB() {
             return;
         }
 
-        // Send API request with blocking loading modal
         setSaveModalState({
             open: true,
             status: "loading",
@@ -400,6 +449,54 @@ function POB() {
             });
         }
     }
+
+    // Keep latest handlers in refs for global keyboard listener
+    const actionsRef = useRef({
+        handleSave,
+        handleSaveAsDraft,
+        createNewBill,
+        isDraftButtonDisabled,
+        modalsOpen: saveModalState.open || showUpdateModal,
+    });
+    actionsRef.current = {
+        handleSave,
+        handleSaveAsDraft,
+        createNewBill,
+        isDraftButtonDisabled,
+        modalsOpen: saveModalState.open || showUpdateModal,
+    };
+
+    // POB Global Keyboard Shortcuts: Shift+Enter (Pay & Print), Alt+S (Supplier), Alt+D (Draft), Alt+N (New Bill)
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (actionsRef.current.modalsOpen) return;
+
+            if (e.shiftKey && e.key === "Enter") {
+                e.preventDefault();
+                actionsRef.current.handleSave();
+                return;
+            }
+
+            if (e.altKey && !e.ctrlKey && !e.metaKey) {
+                const lower = e.key.toLowerCase();
+                if (lower === "s") {
+                    e.preventDefault();
+                    supplierSelectRef.current?.focus();
+                } else if (lower === "d") {
+                    e.preventDefault();
+                    if (!actionsRef.current.isDraftButtonDisabled) {
+                        actionsRef.current.handleSaveAsDraft();
+                    }
+                } else if (lower === "n") {
+                    e.preventDefault();
+                    actionsRef.current.createNewBill();
+                }
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown, true);
+        return () => window.removeEventListener("keydown", handleKeyDown, true);
+    }, []);
 
     const handleSaveSuccessComplete = () => {
         const currentBillId = useBillStore.getState().bill.billId;
@@ -465,6 +562,9 @@ function POB() {
                 />
             )}
 
+            {/* Daily Price Update Reminder Notice */}
+            <DailyPriceNotice />
+
             <ButtonList>
                 <div className="pob-header-info">
                     <div className="pob-header-item">
@@ -475,10 +575,12 @@ function POB() {
                     <div className="pob-header-item">
                         <span className="pob-header-label">Supplier:</span>
                         <Select<SupplierOption, false>
+                            ref={supplierSelectRef}
                             styles={supplierSelectStyles}
                             options={supplierOptions}
                             value={selectedSupplierOption}
                             isClearable
+                            openMenuOnFocus
                             placeholder="Unknown"
                             noOptionsMessage={() => "No matching supplier"}
                             onChange={(option) => {
@@ -557,35 +659,41 @@ function POB() {
                     className="btn orng lft"
                     onClick={handleSave}
                 >
-                    Save & Print
+                    Pay &amp; Print
                 </button>
             </ButtonList>
 
             <div className="container-table pob-table-container">
                 <TableHeader columns={columns} />
-                {billRows.map((billRow, index) => (
-                    <BillRow
-                        key={billRow.key || `${billRow.item_id}-${index}`}
-                        rowNo={index + 1}
-                        item_id={billRow.item_id}
-                        qty={billRow.qty}
-                        billedUPrice={billRow.billedUPrice}
-                        items={items}
-                        saveValidationTriggered={saveValidationTriggered}
-                    />
-                ))}
 
-                <div className="div-add-btn">
-                    <button
-                        type="button"
-                        className="btn orng"
-                        onClick={() => {
-                            useBillStore.getState().addBillRow();
-                        }}
-                    >
-                        + Add Item
-                    </button>
+                <div className="pob-table-body">
+                    {billRows.map((billRow, index) => (
+                        <BillRow
+                            key={billRow.key || `${billRow.item_id}-${index}`}
+                            rowNo={index + 1}
+                            item_id={billRow.item_id}
+                            qty={billRow.qty}
+                            billedUPrice={billRow.billedUPrice}
+                            items={items}
+                            saveValidationTriggered={saveValidationTriggered}
+                            registerItemSelectRef={registerItemSelectRef}
+                            onAdvanceToNextRow={handleAdvanceToNextRow}
+                        />
+                    ))}
+
+                    <div className="div-add-btn">
+                        <button
+                            type="button"
+                            className="btn orng"
+                            onClick={() => {
+                                useBillStore.getState().addBillRow();
+                            }}
+                        >
+                            + Add Item
+                        </button>
+                    </div>
                 </div>
+
                 <div className="div-total orng">
                     GRAND TOTAL : {formatPrice(grandTotal)}
                 </div>
@@ -595,6 +703,25 @@ function POB() {
                 <div className="table-records-count">
                     {selectedRows.length}{" "}
                     {selectedRows.length === 1 ? "item" : "items"} in invoice
+                </div>
+
+                <div className="pob-shortcuts-bar">
+                    <span className="pob-shortcut-item">
+                        <kbd className="pob-kbd">Enter</kbd> Next field
+                    </span>
+                    <span className="pob-shortcut-item">
+                        <kbd className="pob-kbd">Shift+Enter</kbd> Pay &amp;
+                        Print
+                    </span>
+                    <span className="pob-shortcut-item">
+                        <kbd className="pob-kbd">Alt+S</kbd> Supplier
+                    </span>
+                    <span className="pob-shortcut-item">
+                        <kbd className="pob-kbd">Alt+D</kbd> Draft
+                    </span>
+                    <span className="pob-shortcut-item">
+                        <kbd className="pob-kbd">Alt+N</kbd> New Bill
+                    </span>
                 </div>
             </div>
         </>

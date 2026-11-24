@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Select from "react-select";
+import Select, { type SelectInstance } from "react-select";
 import { X } from "lucide-react";
 import "./BillRow.css";
 import type { Item } from "../../../types/types";
@@ -17,6 +17,13 @@ import {
     useBillStore,
 } from "../../../stores/billStore";
 
+export interface ItemOption {
+    value: string;
+    label: string;
+    name: string;
+    unitPrice: number;
+}
+
 interface BillRowProps {
     rowNo: number;
     item_id: string;
@@ -24,13 +31,11 @@ interface BillRowProps {
     billedUPrice: number;
     items: Item[];
     saveValidationTriggered?: boolean;
-}
-
-interface ItemOption {
-    value: string;
-    label: string;
-    name: string;
-    unitPrice: number;
+    registerItemSelectRef?: (
+        rowNo: number,
+        instance: SelectInstance<ItemOption, false> | null,
+    ) => void;
+    onAdvanceToNextRow?: (currentRowNo: number) => void;
 }
 
 const itemSelectStyles = createUnifiedSelectStyles<ItemOption>({
@@ -41,7 +46,15 @@ const itemSelectStyles = createUnifiedSelectStyles<ItemOption>({
 });
 
 const BillRow = React.memo(function BillRow(props: BillRowProps) {
-    const { rowNo, item_id, qty, billedUPrice, items } = props;
+    const {
+        rowNo,
+        item_id,
+        qty,
+        billedUPrice,
+        items,
+        registerItemSelectRef,
+        onAdvanceToNextRow,
+    } = props;
 
     const [qtyText, setQtyText] = useState<string>(() =>
         formatFlooredQty(qty),
@@ -50,6 +63,8 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         formatPrice(roundToTwoDecimals(billedUPrice)),
     );
 
+    const qtyInputRef = useRef<HTMLInputElement>(null);
+    const priceInputRef = useRef<HTMLInputElement>(null);
     const qtyFocusedRef = useRef(false);
     const priceFocusedRef = useRef(false);
 
@@ -104,7 +119,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         ((hasMinLimit && roundedPrice < selectedItem!.minUnitPrice!) ||
             (hasMaxLimit && roundedPrice > selectedItem!.maxUnitPrice!));
 
-    // POB #3: Having 0.00 value for qty or billedUPrice always applies danger styles
+    // Having 0.00 value for qty or billedUPrice always applies danger styles
     const isQtyInvalid = flooredQty <= 0;
     const isPriceInvalid = roundedPrice <= 0 || isOutOfPriceRange;
 
@@ -147,6 +162,12 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                 },
             };
         });
+
+        // Keyboard layout: After selecting an item, focus immediately moves to Qty of this row
+        setTimeout(() => {
+            qtyInputRef.current?.focus();
+            qtyInputRef.current?.select();
+        }, 20);
     }
 
     function handleQtyChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -167,7 +188,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         }));
     }
 
-    function handleQtyBlur() {
+    function commitQty() {
         qtyFocusedRef.current = false;
         const floored = floorToTwoDecimals(Number(qtyText));
         setQtyText(formatFlooredQty(floored));
@@ -202,7 +223,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         }));
     }
 
-    function handlePriceBlur() {
+    function commitPrice() {
         priceFocusedRef.current = false;
         const rounded = roundToTwoDecimals(Number(priceText));
         setPriceText(formatPrice(rounded));
@@ -250,10 +271,14 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             <div className="row al" style={{ flexGrow: 1 }}>
                 <div className="bill-row-select-wrap">
                     <Select<ItemOption, false>
+                        ref={(instance) =>
+                            registerItemSelectRef?.(rowNo, instance)
+                        }
                         styles={itemSelectStyles}
                         options={itemOptions}
                         value={selectedItemOption}
                         isClearable={false}
+                        openMenuOnFocus
                         placeholder="-- Select Item --"
                         noOptionsMessage={() => "No matching item"}
                         menuPortalTarget={document.body}
@@ -272,12 +297,15 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 {item_id ? (
                     <span
-                        className="bill-row-tooltip-wrap"
-                        data-danger-tooltip={
-                            isQtyInvalid ? "Quantity can not be 0.00" : undefined
+                        className={`bill-row-tooltip-wrap${isQtyInvalid ? " bill-row-tooltip-wrap--invalid" : ""}`}
+                        data-tooltip-text={
+                            isQtyInvalid
+                                ? "Quantity can not be 0.00"
+                                : undefined
                         }
                     >
                         <input
+                            ref={qtyInputRef}
                             className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
                             type="text"
                             inputMode="decimal"
@@ -290,7 +318,15 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                             onClick={(e) => e.currentTarget.select()}
                             onMouseUp={(e) => e.preventDefault()}
                             onChange={handleQtyChange}
-                            onBlur={handleQtyBlur}
+                            onBlur={commitQty}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    commitQty();
+                                    priceInputRef.current?.focus();
+                                    priceInputRef.current?.select();
+                                }
+                            }}
                         />
                     </span>
                 ) : null}
@@ -299,10 +335,15 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 {item_id ? (
                     <span
-                        className="bill-row-tooltip-wrap"
-                        data-danger-tooltip={priceTooltip}
+                        className={`bill-row-tooltip-wrap ${
+                            isPriceInvalid
+                                ? "bill-row-tooltip-wrap--invalid"
+                                : "bill-row-tooltip-wrap--valid"
+                        }`}
+                        data-tooltip-text={priceTooltip}
                     >
                         <input
+                            ref={priceInputRef}
                             className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
                             type="text"
                             inputMode="decimal"
@@ -314,7 +355,14 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                             onClick={(e) => e.currentTarget.select()}
                             onMouseUp={(e) => e.preventDefault()}
                             onChange={handlePriceChange}
-                            onBlur={handlePriceBlur}
+                            onBlur={commitPrice}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    commitPrice();
+                                    onAdvanceToNextRow?.(rowNo);
+                                }
+                            }}
                         />
                     </span>
                 ) : null}
@@ -324,7 +372,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                 {item_id ? formatPrice(total) : null}
             </div>
 
-            <div className="row ar" style={{ flexGrow: 0, width: "100px" }}>
+            <div className="row ac" style={{ flexGrow: 0, width: "100px" }}>
                 <button
                     type="button"
                     className="bill-row-remove-btn"

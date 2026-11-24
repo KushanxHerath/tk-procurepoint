@@ -9,8 +9,10 @@ import MainLayout from "./Layouts/MainLayout/MainLayout";
 import POB from "./Pages/POB/POB";
 import DraftBills from "./Pages/DraftBills/DraftBills";
 import Items from "./Pages/Items/Items";
+import EditMultiplePrices from "./Pages/EditMultiplePrices/EditMultiplePrices";
 import Suppliers from "./Pages/Suppliers/Suppliers";
 import PurchaseHistory from "./Pages/PurchaseHistory/PurchaseHistory";
+import Reports from "./Pages/Reports/Reports";
 import ViewBill from "./Pages/ViewBill/ViewBill";
 import Login from "./Pages/Login/Login";
 import Profile from "./Pages/Profile/Profile";
@@ -64,11 +66,16 @@ export default function App() {
                     <Route path="/" element={<POB />} />
                     <Route path="/draft-bills" element={<DraftBills />} />
                     <Route path="/items" element={<Items />} />
+                    <Route
+                        path="/items/edit-multiple/default-uprice"
+                        element={<EditMultiplePrices />}
+                    />
                     <Route path="/suppliers" element={<Suppliers />} />
                     <Route
                         path="/purchase-history"
                         element={<PurchaseHistory />}
                     />
+                    <Route path="/reports" element={<Reports />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route
                         path="/configurations"

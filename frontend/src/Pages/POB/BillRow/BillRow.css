@@ -58,7 +58,7 @@
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
 }
 
-/* Red background tooltip with weighted text for min/max unit price limits */
+/* Bottom tooltips for Qty (red on invalid) and Billed U.Price (blue when valid, red when invalid) */
 .bill-row-tooltip-wrap {
     position: relative;
     display: inline-flex;
@@ -66,15 +66,13 @@
     justify-content: center;
 }
 
-.bill-row-tooltip-wrap[data-danger-tooltip]:hover::after,
-.bill-row-tooltip-wrap[data-danger-tooltip]:focus-within::after {
-    content: attr(data-danger-tooltip);
+.bill-row-tooltip-wrap[data-tooltip-text]:hover::after,
+.bill-row-tooltip-wrap[data-tooltip-text]:focus-within::after {
+    content: attr(data-tooltip-text);
     position: absolute;
-    bottom: calc(100% + 7px);
+    top: calc(100% + 7px);
     left: 50%;
     transform: translateX(-50%);
-    background-color: #dc2626;
-    border: 1px solid #991b1b;
     color: #ffffff;
     font-size: 12px;
     font-weight: 600;
@@ -82,31 +80,55 @@
     padding: 5px 10px;
     border-radius: 5px;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
-    z-index: 40;
+    z-index: 45;
     pointer-events: none;
 }
 
-.bill-row-tooltip-wrap[data-danger-tooltip]:hover::before,
-.bill-row-tooltip-wrap[data-danger-tooltip]:focus-within::before {
+.bill-row-tooltip-wrap[data-tooltip-text]:hover::before,
+.bill-row-tooltip-wrap[data-tooltip-text]:focus-within::before {
     content: "";
     position: absolute;
-    bottom: calc(100% + 2px);
+    top: calc(100% + 2px);
     left: 50%;
     transform: translateX(-50%);
-    border-width: 5px 5px 0 5px;
+    border-width: 0 5px 5px 5px;
     border-style: solid;
-    border-color: #dc2626 transparent transparent transparent;
-    z-index: 41;
+    z-index: 46;
     pointer-events: none;
 }
 
-/* Circular soft "X" remove button without heavy red square block */
+/* Valid price range tooltip -> Blue theme */
+.bill-row-tooltip-wrap--valid[data-tooltip-text]:hover::after,
+.bill-row-tooltip-wrap--valid[data-tooltip-text]:focus-within::after {
+    background-color: #2563eb;
+    border: 1px solid #1d4ed8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.bill-row-tooltip-wrap--valid[data-tooltip-text]:hover::before,
+.bill-row-tooltip-wrap--valid[data-tooltip-text]:focus-within::before {
+    border-color: transparent transparent #2563eb transparent;
+}
+
+/* Invalid qty / price tooltip -> Red theme */
+.bill-row-tooltip-wrap--invalid[data-tooltip-text]:hover::after,
+.bill-row-tooltip-wrap--invalid[data-tooltip-text]:focus-within::after {
+    background-color: #dc2626;
+    border: 1px solid #991b1b;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+}
+
+.bill-row-tooltip-wrap--invalid[data-tooltip-text]:hover::before,
+.bill-row-tooltip-wrap--invalid[data-tooltip-text]:focus-within::before {
+    border-color: transparent transparent #dc2626 transparent;
+}
+
+/* Square-shaped "X" remove button aligned to center of Remove column */
 .bill-row-remove-btn {
     width: 28px;
     height: 28px;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 5px;
     background-color: #f7eee6;
     border: 1px solid #dfd2c5;
     color: #7d6e65;
@@ -125,7 +147,7 @@
     background-color: #fee2e2;
     border-color: #f87171;
     color: #dc2626;
-    transform: scale(1.08);
+    transform: scale(1.06);
 }
 
 .bill-row-remove-btn:active {

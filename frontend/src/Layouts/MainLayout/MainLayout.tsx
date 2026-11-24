@@ -1,9 +1,11 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Header from "../Header/Header";
+import { useAuthStore } from "../../stores/authStore";
 import "./MainLayout.css";
 
 function MainLayout() {
   const location = useLocation();
+  const isOwner = useAuthStore((state) => state.user?.role) === "Owner";
 
   let pageTitle = "TK ProcurePoint";
   switch (location.pathname) {
@@ -16,11 +18,17 @@ function MainLayout() {
     case "/items":
       pageTitle = "Items";
       break;
+    case "/items/edit-multiple/default-uprice":
+      pageTitle = "Edit Multiple Unit Prices";
+      break;
     case "/suppliers":
       pageTitle = "Suppliers";
       break;
     case "/purchase-history":
       pageTitle = "Purchase History";
+      break;
+    case "/reports":
+      pageTitle = "Reports";
       break;
     case "/profile":
       pageTitle = "My Profile";
@@ -74,6 +82,9 @@ function MainLayout() {
             page="Purchase History"
             route="/purchase-history"
           />
+          {isOwner && (
+            <NavTab image="reports" page="Reports" route="/reports" />
+          )}
           <NavTab
             image="configurations"
             page="Configurations"

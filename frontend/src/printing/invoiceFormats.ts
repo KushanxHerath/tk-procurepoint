@@ -47,6 +47,19 @@ function escapeHtml(text: string): string {
 }
 
 /**
+ * Escapes HTML and wraps Sinhala Unicode runs in `<span class="si">` so
+ * QZ Tray / JavaFX WebView shapes Sinhala base characters and vowel signs
+ * directly with a Sinhala font instead of broken fallback from Segoe UI/Arial,
+ * while keeping Latin/numeric bold rendering intact.
+ */
+function renderTextWithSinhala(text: string): string {
+    return escapeHtml(text).replace(
+        /([\u0D80-\u0DFF\u200C\u200D]+)/g,
+        '<span class="si">$1</span>',
+    );
+}
+
+/**
  * Format 1 (Default): Thermal POS Receipt (80mm Roll)
  * Mock Header, Content (Bill Rows), and Footer using TK_Traders_Logo.svg.
  */
@@ -76,7 +89,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
                 <tr>
                     <td class="col-no">${formatRowNumber(idx + 1)}</td>
                     <td class="col-item">
-                        <div class="item-title">${escapeHtml(row.itemName)}</div>
+                        <div class="item-title">${renderTextWithSinhala(row.itemName)}</div>
                         <div class="item-meta">${formatFlooredQty(row.qty)} &times; ${formatPrice(row.billedUPrice)}</div>
                     </td>
                     <td class="col-total">${formatPrice(lineTotal)}</td>
@@ -106,7 +119,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         padding: 0;
     }
     body {
-        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", "Poppins", "Segoe UI", Arial, sans-serif;
+        font-family: "Segoe UI", Arial, "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", sans-serif;
         color: #111111;
         background: #ffffff;
         width: 74mm;
@@ -115,6 +128,12 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         padding: 6px 4px;
         font-size: 12px;
         line-height: 1.35;
+    }
+    strong, b {
+        font-weight: bold;
+    }
+    .si {
+        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", sans-serif;
     }
     .receipt-header {
         text-align: center;
@@ -131,7 +150,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
     }
     .company-name {
         font-size: 16px;
-        font-weight: 700;
+        font-weight: bold;
         letter-spacing: 0.03em;
     }
     .company-sub {
@@ -166,10 +185,10 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         margin-bottom: 2px;
     }
     .meta-label {
-        font-weight: 600;
+        font-weight: bold;
     }
     .mono {
-        font-family: "Fira Code", Consolas, monospace;
+        font-family: Consolas, "Courier New", monospace;
     }
     table {
         width: 100%;
@@ -178,7 +197,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
     }
     th {
         font-size: 11px;
-        font-weight: 700;
+        font-weight: bold;
         text-transform: uppercase;
         border-bottom: 1px solid #222;
         padding: 3px 2px;
@@ -194,21 +213,21 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
     }
     .col-no {
         width: 24px;
-        font-family: "Fira Code", Consolas, monospace;
+        font-family: Consolas, "Courier New", monospace;
         font-size: 11px;
     }
     .item-title {
-        font-weight: 600;
+        font-weight: bold;
         font-size: 12px;
     }
     .item-meta {
         font-size: 11px;
         color: #444;
-        font-family: "Fira Code", Consolas, monospace;
+        font-family: Consolas, "Courier New", monospace;
     }
     .col-total {
-        font-weight: 600;
-        font-family: "Fira Code", Consolas, monospace;
+        font-weight: bold;
+        font-family: Consolas, "Courier New", monospace;
         white-space: nowrap;
     }
     .total-bar {
@@ -219,7 +238,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         justify-content: space-between;
         align-items: center;
         font-size: 14px;
-        font-weight: 700;
+        font-weight: bold;
         margin-bottom: 10px;
     }
     .receipt-footer {
@@ -255,7 +274,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         </div>
         <div class="meta-row">
             <span class="meta-label">Supplier:</span>
-            <span>${escapeHtml(bill.supplierName || "Unknown")}</span>
+            <span>${renderTextWithSinhala(bill.supplierName || "Unknown")}</span>
         </div>
         ${
             phoneDisplay
@@ -269,7 +288,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
             bill.cashierName
                 ? `<div class="meta-row">
                        <span class="meta-label">Cashier:</span>
-                       <span>${escapeHtml(bill.cashierName)}</span>
+                       <span>${renderTextWithSinhala(bill.cashierName)}</span>
                    </div>`
                 : ""
         }
@@ -339,7 +358,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
                 return `
                 <tr>
                     <td class="mono">${formatRowNumber(idx + 1)}</td>
-                    <td>${escapeHtml(row.itemName)}</td>
+                    <td>${renderTextWithSinhala(row.itemName)}</td>
                     <td class="center mono">${formatFlooredQty(row.qty)}</td>
                     <td class="right mono">${formatPrice(row.billedUPrice)}</td>
                     <td class="right mono bold">${formatPrice(lineTotal)}</td>
@@ -368,13 +387,19 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         padding: 0;
     }
     body {
-        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", "Poppins", "Segoe UI", Arial, sans-serif;
+        font-family: "Segoe UI", Arial, "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", sans-serif;
         color: #1a1a1a;
         background: #ffffff;
         max-width: 720px;
         margin: 0 auto;
         padding: 16px;
         font-size: 13px;
+    }
+    strong, b {
+        font-weight: bold;
+    }
+    .si {
+        font-family: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", sans-serif;
     }
     .voucher-box {
         border: 2px solid #222;
@@ -401,7 +426,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
     }
     .brand-title {
         font-size: 22px;
-        font-weight: 700;
+        font-weight: bold;
         color: #141414;
     }
     .brand-sub {
@@ -413,14 +438,14 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
     }
     .voucher-badge h2 {
         font-size: 16px;
-        font-weight: 700;
+        font-weight: bold;
         color: #fd6100;
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
     .voucher-badge .mono {
         font-size: 14px;
-        font-weight: 600;
+        font-weight: bold;
     }
     .voucher-copy-notice {
         margin-bottom: 12px;
@@ -428,7 +453,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         background: #fef2f2;
         border: 1.5px dashed #dc2626;
         color: #991b1b;
-        font-weight: 700;
+        font-weight: bold;
         font-size: 12px;
         text-align: center;
         letter-spacing: 0.04em;
@@ -450,7 +475,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         margin-right: 6px;
     }
     .mono {
-        font-family: "Fira Code", Consolas, monospace;
+        font-family: Consolas, "Courier New", monospace;
     }
     table {
         width: 100%;
@@ -464,7 +489,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         padding: 7px 8px;
         text-align: left;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: bold;
     }
     td {
         padding: 7px 8px;
@@ -478,7 +503,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         text-align: right;
     }
     .bold {
-        font-weight: 600;
+        font-weight: bold;
     }
     .grand-total-row {
         display: flex;
@@ -490,7 +515,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         border-radius: 5px;
         padding: 9px 14px;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: bold;
         margin-bottom: 22px;
     }
     .voucher-footer {
@@ -510,7 +535,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         border-top: 1px solid #444;
         padding-top: 4px;
         margin-top: 24px;
-        font-weight: 600;
+        font-weight: bold;
         color: #222;
     }
 </style>
@@ -524,7 +549,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
                 <div>
                     <div class="brand-title">TK TRADERS</div>
                     <div class="brand-sub">Raw Material Procurement &bull; Sri Lanka &bull; Tel: 035 222 9243</div>
-                    <div class="brand-sub">Rubber &bull; Ottapalu &bull; Rice (වී) &bull; Coconut Midrib (පොල් ඉරටු)</div>
+                    <div class="brand-sub">Rubber &bull; Ottapalu &bull; Rice (<span class="si">වී</span>) &bull; Coconut Midrib (<span class="si">පොල් ඉරටු</span>)</div>
                 </div>
             </div>
             <div class="voucher-badge">
@@ -536,13 +561,13 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         ${copyBannerHtml}
 
         <div class="info-grid">
-            <div class="info-item"><strong>Supplier:</strong> ${escapeHtml(bill.supplierName || "Unknown")}</div>
+            <div class="info-item"><strong>Supplier:</strong> ${renderTextWithSinhala(bill.supplierName || "Unknown")}</div>
             <div class="info-item"><strong>Paid On:</strong> ${escapeHtml(dateDisplay)}</div>
             <div class="info-item"><strong>Contact No:</strong> <span class="mono">${escapeHtml(phoneDisplay)}</span></div>
             <div class="info-item"><strong>Status:</strong> PAID</div>
             ${
                 bill.cashierName
-                    ? `<div class="info-item"><strong>Cashier:</strong> ${escapeHtml(bill.cashierName)}</div>`
+                    ? `<div class="info-item"><strong>Cashier:</strong> ${renderTextWithSinhala(bill.cashierName)}</div>`
                     : ""
             }
         </div>

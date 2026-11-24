@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ListChecks, Search, X } from "lucide-react";
 import {
   TableHeader,
   type Column,
@@ -24,6 +25,7 @@ import DeleteItemModal from "../../Modals/DeleteItemModal/DeleteItemModal";
 import AddItemModal from "../../Modals/AddItemModal/AddItemModal";
 
 function Items() {
+  const navigate = useNavigate();
   const [editingItem, setEditingItem] = useState<Item | undefined>(undefined);
   const [deletingItem, setDeletingItem] = useState<Item | undefined>(undefined);
   const [addingItem, setAddingItem] = useState(false);
@@ -160,17 +162,30 @@ function Items() {
       )}
 
       <ButtonList>
-        {isOwner ? (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          {isOwner && (
+            <button
+              type="button"
+              className="btn orng"
+              onClick={() => setAddingItem(true)}
+            >
+              + Add Item
+            </button>
+          )}
           <button
             type="button"
-            className="btn orng"
-            onClick={() => setAddingItem(true)}
+            className="btn bo"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+            onClick={() => navigate("/items/edit-multiple/default-uprice")}
           >
-            + Add Item
+            <ListChecks size={16} />
+            <span>Edit Multiple Prices</span>
           </button>
-        ) : (
-          <div style={{ width: "105px" }} />
-        )}
+        </div>
 
         <div style={{ flexGrow: 1 }} />
 
