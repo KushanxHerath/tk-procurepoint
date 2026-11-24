@@ -1,4 +1,5 @@
 import * as qz from "qz-tray";
+import { replaceSinhalaTextWithImages } from "../printing/sinhalaTextImages";
 
 const API_BASE = "http://localhost:5000/api";
 
@@ -207,13 +208,22 @@ export async function printHtmlViaQzTray(
 
     const htmlWithEmbeddedImages = await inlineImagesAsBase64(htmlContent);
 
+    // QZ Tray cannot shape Sinhala (vowel signs / al-lakuna split apart),
+    // so Sinhala words are swapped for browser-rendered inline images.
+    let htmlForQz = htmlWithEmbeddedImages;
+    try {
+        htmlForQz = await replaceSinhalaTextWithImages(htmlWithEmbeddedImages);
+    } catch (sinhalaErr) {
+        console.warn("Sinhala text-to-image conversion failed:", sinhalaErr);
+    }
+
     const config = qz.configs.create(targetPrinter, {
         colorType: "color",
         copies: 1,
         density: 450,
         duplex: false,
         encoding: "UTF-8",
-        interpolation: "nearest-neighbor",
+        interpolation: "bicubic",
         jobName: "TK ProcurePoint Invoice",
         margins: { top: 0, right: 0, bottom: 0, left: 0 },
         rasterize: false,
@@ -227,7 +237,7 @@ export async function printHtmlViaQzTray(
             type: "pixel",
             format: "html",
             flavor: "plain",
-            data: htmlWithEmbeddedImages,
+            data: htmlForQz,
         },
     ];
 
