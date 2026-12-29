@@ -91,10 +91,14 @@ function ViewBill() {
                 }
             });
 
+
+
         return () => {
             cancelled = true;
         };
     }, [identifier]);
+
+    document.title = `View Bill - ${bill?.billId}`
 
     const supplierPhone = useMemo(() => {
         if (!bill) return "";
@@ -307,7 +311,7 @@ function ViewBill() {
                                 "";
                             const latex =
                                 row.parametricData?.parametricKey ===
-                                "RUBBER_LATEX"
+                                    "RUBBER_LATEX"
                                     ? row.parametricData
                                     : null;
 
@@ -336,7 +340,7 @@ function ViewBill() {
                                                 )}{" "}
                                                 kg &bull; Tare:{" "}
                                                 {latex.tareWeight !== null &&
-                                                latex.tareWeight !== undefined
+                                                    latex.tareWeight !== undefined
                                                     ? `${formatFlooredQty(latex.tareWeight)} kg`
                                                     : "Pending"}{" "}
                                                 &bull; Latex Mass:{" "}

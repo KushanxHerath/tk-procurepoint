@@ -13,6 +13,13 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Environment & Certificates / Private Keys
+.env
+.env.*
+backend/certs/
+*.pem
+*.key
+
 # System files
 .DS_Store
 .vscode/
