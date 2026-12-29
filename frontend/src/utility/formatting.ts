@@ -47,7 +47,25 @@ export function formatRowNumber(number: number): string {
 }
 
 export function formatPrice(value: number): string {
-    return (Number(value) || 0).toFixed(2);
+    const raw = Number(value);
+    const safe =
+        !Number.isFinite(raw) || Object.is(raw, -0) || Math.abs(raw) < 1e-9
+            ? 0
+            : raw;
+    return safe.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+export function stripPriceCommas(raw: string): string {
+    return String(raw ?? "").replace(/,/g, "");
+}
+
+export function parsePriceInput(raw: string): number {
+    const cleaned = stripPriceCommas(raw).trim();
+    if (cleaned === "") return NaN;
+    return Number(cleaned);
 }
 
 export function floorToTwoDecimals(value: number): number {
@@ -89,6 +107,16 @@ export function formatBillItemsSummary(
                 items.find((item) => item._id === row.item_id)?.name ||
                 "";
             const sinhalaName = getSinhalaName(rawName);
+            const latex = row.parametricData;
+            if (latex?.parametricKey === "RUBBER_LATEX") {
+                if (latex.tareWeight === null || latex.tareWeight === undefined) {
+                    return `${sinhalaName} (Gross ${formatFlooredQty(latex.grossWeight)}kg, Tare pending)`.trim();
+                }
+                if (latex.metrolacReading === null) {
+                    return `${sinhalaName} ${formatFlooredQty(latex.latexMass)}kg latex (Metrolac pending)`.trim();
+                }
+                return `${sinhalaName} ${formatQty(latex.totalDryMass)}kg dry (${formatQty(latex.latexMass)}kg @ M:${latex.metrolacReading})`.trim();
+            }
             return `${sinhalaName} ${formatQty(row.qty)}`.trim();
         })
         .join(", ");

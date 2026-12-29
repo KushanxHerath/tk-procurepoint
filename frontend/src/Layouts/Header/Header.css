@@ -23,7 +23,7 @@
 }
 
 .container-header .container-logo .div-logo .logo {
-    background-color: #fd6100;
+    background-color: white;
     height: 48px;
     width: 48px;
     border-radius: 50%;
@@ -329,6 +329,7 @@
         opacity: 0;
         transform: translateY(-4px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);

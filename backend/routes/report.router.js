@@ -2,12 +2,13 @@ const router = require("express").Router();
 const {
     getProcurementReportSummary,
 } = require("../controllers/report.controller");
-const { protect, authorize } = require("../middlewares/auth.middleware");
+const { protect } = require("../middlewares/auth.middleware");
+const { requirePermission } = require("../services/permissionService");
 
 router.get(
     "/summary",
     protect,
-    authorize("Owner"),
+    requirePermission("viewReports"),
     getProcurementReportSummary,
 );
 

@@ -18,6 +18,14 @@ export interface ReportKpis {
     aovChangePct: number;
     suppliersChangePct: number;
     qtyChangePct: number;
+    creditBillsSettledCount?: number;
+    creditBillsSettledSpend?: number;
+    creditSettledCountChangePct?: number;
+    creditSettledSpendChangePct?: number;
+    unpaidCreditCount?: number;
+    unpaidCreditTotal?: number;
+    previousCreditSettledCount?: number;
+    previousCreditSettledSpend?: number;
 }
 
 export interface SpendTrendPoint {

@@ -3,7 +3,12 @@ import axios from "axios";
 import type { Item } from "../../types/types";
 import { createSingleItem } from "../../services/itemService";
 import { useItemStore } from "../../stores/itemStore";
-import { formatPrice, roundToTwoDecimals } from "../../utility/formatting";
+import {
+  formatPrice,
+  parsePriceInput,
+  roundToTwoDecimals,
+  stripPriceCommas,
+} from "../../utility/formatting";
 
 function AddItemModal({ onClose }: { onClose: () => void }) {
   const [isAdding, setIsAdding] = useState(false);
@@ -27,10 +32,11 @@ function AddItemModal({ onClose }: { onClose: () => void }) {
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
 
   function handleDecimalChange(
-    raw: string,
+    rawInput: string,
     setText: (val: string) => void,
     field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
   ) {
+    const raw = stripPriceCommas(rawInput);
     if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
     setText(raw);
     setItem((prev) => ({
@@ -44,8 +50,8 @@ function AddItemModal({ onClose }: { onClose: () => void }) {
     setText: (val: string) => void,
     field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
   ) {
-    const parsed = Number(text);
-    if (!Number.isFinite(parsed) || parsed < 0 || text.trim() === "") {
+    const parsed = parsePriceInput(text);
+    if (!Number.isFinite(parsed) || parsed < 0 || stripPriceCommas(text).trim() === "") {
       setText("0.00");
       setItem((prev) => ({ ...prev, [field]: 0 }));
       return;

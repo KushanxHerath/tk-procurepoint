@@ -82,6 +82,9 @@ function PrintingConfig() {
     const printInvoice = usePrintConfigStore((state) => state.printInvoice);
 
     const [previewAsCopy, setPreviewAsCopy] = useState(false);
+    const [previewCreditMode, setPreviewCreditMode] = useState<
+        "cash" | "credit-unpaid" | "credit-paid"
+    >("cash");
     const [testPrinting, setTestPrinting] = useState(false);
 
     useEffect(() => {
@@ -104,11 +107,31 @@ function PrintingConfig() {
         [selectedFormatId],
     );
 
+    const previewBill = useMemo<PrintableInvoiceData>(() => {
+        const nowIso = new Date().toISOString();
+        const issuedIso = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+        if (previewCreditMode === "cash") {
+            return {
+                ...SAMPLE_PREVIEW_BILL,
+                purchaseType: "Cash",
+                isPaid: true,
+                createdAt: nowIso,
+            };
+        }
+        return {
+            ...SAMPLE_PREVIEW_BILL,
+            purchaseType: "Credit",
+            isPaid: previewCreditMode === "credit-paid",
+            issuedAt: issuedIso,
+            createdAt: nowIso,
+        };
+    }, [previewCreditMode]);
+
     const previewHtml = useMemo(() => {
-        return activeFormat.renderHtml(SAMPLE_PREVIEW_BILL, {
+        return activeFormat.renderHtml(previewBill, {
             isCopy: previewAsCopy,
         });
-    }, [activeFormat, previewAsCopy]);
+    }, [activeFormat, previewBill, previewAsCopy]);
 
     const handleReconnectQz = async () => {
         const connected = await checkQzConnection();
@@ -124,7 +147,7 @@ function PrintingConfig() {
     const handleTestPrint = async () => {
         setTestPrinting(true);
         try {
-            const result = await printInvoice(SAMPLE_PREVIEW_BILL, {
+            const result = await printInvoice(previewBill, {
                 isCopy: previewAsCopy,
             });
             if (result.method === "qz") {
@@ -399,6 +422,27 @@ function PrintingConfig() {
                     </span>
 
                     <div className="pc-btn-row">
+                        <button
+                            type="button"
+                            className="btn bo"
+                            style={{ padding: "4px 10px", fontSize: "12.5px" }}
+                            onClick={() =>
+                                setPreviewCreditMode((prev) =>
+                                    prev === "cash"
+                                        ? "credit-unpaid"
+                                        : prev === "credit-unpaid"
+                                          ? "credit-paid"
+                                          : "cash",
+                                )
+                            }
+                        >
+                            {previewCreditMode === "cash"
+                                ? "Type: Cash"
+                                : previewCreditMode === "credit-unpaid"
+                                  ? "Type: Credit (Unpaid)"
+                                  : "Type: Credit (Paid)"}
+                        </button>
+
                         <button
                             type="button"
                             className="btn bo"

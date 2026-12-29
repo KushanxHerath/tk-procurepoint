@@ -20,6 +20,7 @@ export const generateEmptyBill = (): BillToCreate => ({
     billId: generateInvoiceId(),
     supplier_id: "6aed834a6ab8f052b5c65112",
     supplierName: "Unknown",
+    purchaseType: "Cash",
     createdOn: new Date().toISOString(),
     billRows: [generateEmptyBillRow()],
 });

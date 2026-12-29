@@ -28,17 +28,21 @@ function SupplierRow(props: any) {
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 {supplier._id !== "6aed834a6ab8f052b5c65112" && (
                     <>
-                        <EditButton
-                            onClickFunction={() => {
-                                props.onEditBtnPressed(supplier);
-                            }}
-                        />
+                        {props.canEdit !== false && (
+                            <EditButton
+                                onClickFunction={() => {
+                                    props.onEditBtnPressed(supplier);
+                                }}
+                            />
+                        )}
 
-                        <DeleteButton
-                            onClickFunction={() =>
-                                props.onDeleteBtnPressed(supplier)
-                            }
-                        />
+                        {props.canDelete !== false && (
+                            <DeleteButton
+                                onClickFunction={() =>
+                                    props.onDeleteBtnPressed(supplier)
+                                }
+                            />
+                        )}
                     </>
                 )}
             </div>

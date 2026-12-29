@@ -21,7 +21,11 @@ import {
     getSinhalaName,
     roundToTwoDecimals,
 } from "../../utility/formatting";
-import type { BillRowToCreate, BillToCreate } from "../../types/billTypes";
+import type {
+    BillRowToCreate,
+    BillToCreate,
+    PurchaseType,
+} from "../../types/billTypes";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
 import EditButton from "../../Components/EditButton/EditButton";
 import DeleteDraftBillModal from "../../Modals/DeleteDraftBillModal/DeleteDraftBillModal";
@@ -32,6 +36,7 @@ import { isEqual } from "lodash";
 interface DraftBillRowProps {
     rowNo: number;
     billId: string;
+    purchaseType?: PurchaseType;
     billRows: BillRowToCreate[];
     supplierName: string;
     createdOn?: string;
@@ -51,7 +56,18 @@ function DraftBillRow(props: DraftBillRowProps) {
                     props.items.find((item) => item._id === row.item_id)
                         ?.name ||
                     "";
-                return `${getSinhalaName(rawName)} ${formatFlooredQty(row.qty)}`;
+                const sinhalaName = getSinhalaName(rawName);
+                const latex = row.parametricData;
+                if (latex?.parametricKey === "RUBBER_LATEX") {
+                    if (latex.tareWeight === null || latex.tareWeight === undefined) {
+                        return `${sinhalaName} (Gross ${formatFlooredQty(latex.grossWeight)}kg, Tare pending)`;
+                    }
+                    if (latex.metrolacReading === null) {
+                        return `${sinhalaName} ${formatFlooredQty(latex.latexMass)}kg latex (Metrolac pending)`;
+                    }
+                    return `${sinhalaName} ${formatFlooredQty(latex.totalDryMass)}kg dry (${formatFlooredQty(latex.latexMass)}kg @ M:${latex.metrolacReading})`;
+                }
+                return `${sinhalaName} ${formatFlooredQty(row.qty)}`;
             })
             .join(", ");
     }
@@ -68,9 +84,25 @@ function DraftBillRow(props: DraftBillRowProps) {
             </div>
             <div
                 className="row al mono"
-                style={{ width: "155px", flexGrow: 0 }}
+                style={{ width: "175px", flexGrow: 0, gap: "6px", flexWrap: "wrap" }}
             >
-                {props.billId}
+                <span className="bill-id-text">{props.billId}</span>
+                {props.purchaseType === "Credit" && (
+                    <span
+                        style={{
+                            fontSize: "10.5px",
+                            fontWeight: 700,
+                            color: "#9a3412",
+                            backgroundColor: "#ffedd5",
+                            border: "1px solid #fdba74",
+                            borderRadius: "4px",
+                            padding: "0 5px",
+                            fontFamily: "Poppins, sans-serif",
+                        }}
+                    >
+                        Credit
+                    </span>
+                )}
             </div>
             <div className="row al" style={{ width: "160px", flexGrow: 0 }}>
                 {props.supplierName}
@@ -142,7 +174,7 @@ function DraftBills() {
 
     const columns: Column[] = [
         { colName: "No.", width: "65px", flex: 0, alignment: "al" },
-        { colName: "ID", width: "155px", flex: 0, alignment: "al" },
+        { colName: "ID", width: "175px", flex: 0, alignment: "al" },
         { colName: "Supplier", width: "160px", flex: 0, alignment: "al" },
         { colName: "Items", width: "200px", flex: 1, alignment: "al" },
         { colName: "Created On", width: "175px", flex: 0, alignment: "ar" },
@@ -245,6 +277,7 @@ function DraftBills() {
                         key={bill.billId}
                         rowNo={index + 1}
                         billId={bill.billId}
+                        purchaseType={bill.purchaseType}
                         billRows={bill.billRows}
                         supplierName={bill.supplierName}
                         createdOn={bill.createdOn}

@@ -7,6 +7,11 @@ import {
 } from "../Components/DateRangePicker/DateRangePicker";
 import type { BillResponse, BillSortOption } from "../types/billTypes";
 import { getMultipleBillsPaginated } from "../services/billService";
+import {
+    clearOwnerViewAuth,
+    getOwnerViewAuth,
+    setOwnerViewAuth,
+} from "../utility/ownerViewAuth";
 
 export type FetchStatus = "idle" | "loading" | "success" | "error";
 
@@ -59,7 +64,17 @@ interface PurchaseHistoryState {
     error: string | null;
     hasInitialized: boolean;
 
+    // Owner view authorization (for Managers & Cashiers)
+    lastUserId: string | null;
+    ownerAuth: { authorizedByName: string; expiresAt: number } | null;
+
     // Actions
+    syncOwnerAuth: (userId: string | null, isOwner: boolean) => void;
+    grantOwnerAuth: (
+        userId: string,
+        data: { token: string; authorizedByName: string; expiresAt: number },
+    ) => Promise<void>;
+    revokeOwnerAuth: () => void;
     setDraftSupplierId: (supplierId: string) => void;
     setDraftDateRange: (dateRange: DateRangeValue) => void;
     applyFilters: () => Promise<void>;
@@ -85,6 +100,84 @@ export const usePurchaseHistoryStore = create<PurchaseHistoryState>(
         status: "idle",
         error: null,
         hasInitialized: false,
+
+        lastUserId: null,
+        ownerAuth: null,
+
+        syncOwnerAuth: (userId, isOwner) => {
+            const { lastUserId } = get();
+            const stored =
+                !isOwner && userId ? getOwnerViewAuth(userId) : null;
+            const nextOwnerAuth = stored
+                ? {
+                      authorizedByName: stored.authorizedByName,
+                      expiresAt: stored.expiresAt,
+                  }
+                : null;
+
+            if (lastUserId !== userId) {
+                set({
+                    lastUserId: userId,
+                    ownerAuth: nextOwnerAuth,
+                    bills: [],
+                    totalCount: 0,
+                    status: "idle",
+                    error: null,
+                    hasInitialized: false,
+                    page: 1,
+                });
+            } else {
+                const current = get().ownerAuth;
+                if (
+                    current?.expiresAt !== nextOwnerAuth?.expiresAt ||
+                    current?.authorizedByName !==
+                        nextOwnerAuth?.authorizedByName
+                ) {
+                    set({
+                        ownerAuth: nextOwnerAuth,
+                        ...(!isOwner && !nextOwnerAuth
+                            ? {
+                                  bills: [],
+                                  totalCount: 0,
+                                  status: "idle" as FetchStatus,
+                                  hasInitialized: false,
+                              }
+                            : {}),
+                    });
+                }
+            }
+        },
+
+        grantOwnerAuth: async (userId, data) => {
+            setOwnerViewAuth({
+                token: data.token,
+                authorizedByName: data.authorizedByName,
+                expiresAt: data.expiresAt,
+                userId,
+            });
+            set({
+                lastUserId: userId,
+                ownerAuth: {
+                    authorizedByName: data.authorizedByName,
+                    expiresAt: data.expiresAt,
+                },
+                error: null,
+                hasInitialized: false,
+            });
+            await get().fetchBills(true);
+        },
+
+        revokeOwnerAuth: () => {
+            clearOwnerViewAuth();
+            set({
+                ownerAuth: null,
+                bills: [],
+                totalCount: 0,
+                status: "idle",
+                error: null,
+                hasInitialized: false,
+            });
+        },
 
         setDraftSupplierId: (supplierId) => {
             set({ draftSupplierId: supplierId });
@@ -169,6 +262,18 @@ export const usePurchaseHistoryStore = create<PurchaseHistoryState>(
                 if (axios.isAxiosError(err)) {
                     message =
                         err.response?.data?.message || err.message || message;
+                    if (err.response?.status === 403 && get().ownerAuth) {
+                        clearOwnerViewAuth();
+                        set({
+                            ownerAuth: null,
+                            bills: [],
+                            totalCount: 0,
+                            status: "idle",
+                            error: message,
+                            hasInitialized: false,
+                        });
+                        return;
+                    }
                 } else if (err instanceof Error) {
                     message = err.message;
                 }

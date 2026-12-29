@@ -1,4 +1,14 @@
 // ITEMS
+export interface DrcLookupEntry {
+  metrolacReading: number;
+  drcFactor: number;
+}
+
+export interface ParametricConfig {
+  drcTable?: DrcLookupEntry[];
+  unitLabel?: string;
+}
+
 export interface Item {
   _id?: string;
   code?: number;
@@ -7,8 +17,37 @@ export interface Item {
   unitPrice: number;
   minUnitPrice?: number;
   maxUnitPrice?: number;
+  formula?: string | null;
+  parametricKey?: "RUBBER_LATEX" | null;
+  parametricConfig?: ParametricConfig | null;
+  isCreditPurchasable?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+// DYNAMIC ROLE PERMISSIONS
+export type PermissionKey =
+  | "issueCashPurchase"
+  | "viewCreditPurchases"
+  | "settleCreditPurchase"
+  | "markDailyPricesDone"
+  | "viewPurchaseHistoryDirect"
+  | "useAuthorizedPurchaseHistory"
+  | "addItem"
+  | "editItemUnitPriceDirect"
+  | "editItemLimitsDirect"
+  | "editItemName"
+  | "deleteItemDirect"
+  | "addSupplier"
+  | "editSupplier"
+  | "deleteSupplier"
+  | "viewReports";
+
+export type RolePermissionMap = Record<PermissionKey, boolean>;
+
+export interface RolePermissionsConfig {
+  Cashier: RolePermissionMap;
+  Manager: RolePermissionMap;
 }
 
 // SUPPLIERS

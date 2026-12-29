@@ -3,20 +3,38 @@ const {
     createSingleBill,
     readMultipleBillsPaginated,
     readSingleBillById,
+    authorizePurchaseHistoryView,
 } = require("../controllers/bill.controller");
 const router = express.Router();
-const { protect, authorize } = require("../middlewares/auth.middleware");
+const {
+    protect,
+    authorizeOwnerOrPurchaseHistoryToken,
+} = require("../middlewares/auth.middleware");
+const { requirePermission } = require("../services/permissionService");
 
 //CREATE
 router.post(
     "/",
     protect,
-    authorize("Cashier", "Manager", "Owner"),
+    requirePermission("issueCashPurchase"),
     createSingleBill,
 );
 
+//AUTHORIZE VIEW (Manager/Cashier with Owner credentials)
+router.post(
+    "/authorize-view",
+    protect,
+    requirePermission("useAuthorizedPurchaseHistory"),
+    authorizePurchaseHistoryView,
+);
+
 //READ
-router.get("/", protect, authorize("Owner"), readMultipleBillsPaginated);
-router.get("/:id", protect, authorize("Owner"), readSingleBillById);
+router.get(
+    "/",
+    protect,
+    authorizeOwnerOrPurchaseHistoryToken,
+    readMultipleBillsPaginated,
+);
+router.get("/:id", protect, readSingleBillById);
 
 module.exports = router;

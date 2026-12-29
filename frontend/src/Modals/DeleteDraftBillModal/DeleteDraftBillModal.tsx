@@ -28,9 +28,9 @@ function DeleteDraftBillModal({
                         Are You Sure You Want to Delete This Draft Bill?
                     </h3>
                     <p
-                        className="mono"
+                        className="mono bill-id-text"
                         style={{
-                            fontWeight: 600,
+                            fontWeight: 300,
                             color: "#fd6100",
                             marginTop: "4px",
                         }}

@@ -38,6 +38,19 @@ const itemSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    parametricKey: {
+      type: String,
+      enum: [null, "RUBBER_LATEX"],
+      default: null,
+    },
+    parametricConfig: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    isCreditPurchasable: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true },
 );

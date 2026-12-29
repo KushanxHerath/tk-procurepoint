@@ -15,7 +15,7 @@ import {
     type Column,
 } from "../../Components/TableHeader/TableHeader";
 import { useItemStore } from "../../stores/itemStore";
-import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import {
     getComputerTodayDateStr,
     useDailyPriceStore,
@@ -29,7 +29,9 @@ import {
     formatItemCode,
     formatPrice,
     formatRowNumber,
+    parsePriceInput,
     roundToTwoDecimals,
+    stripPriceCommas,
 } from "../../utility/formatting";
 import { matchesItemPhoneticQuery } from "../../utility/sinhalaPhonetics";
 import { createUnifiedSelectStyles } from "../../utility/selectStyles";
@@ -127,17 +129,23 @@ function evaluateRow(
     const rawMin = draft?.minText ?? formatPrice(origMin);
     const rawMax = draft?.maxText ?? formatPrice(origMax);
 
-    const parsedUnitPrice =
-        rawPrice.trim() === "" ? NaN : roundToTwoDecimals(Number(rawPrice));
+    const parsedRawPrice = parsePriceInput(rawPrice);
+    const parsedUnitPrice = !Number.isFinite(parsedRawPrice)
+        ? NaN
+        : roundToTwoDecimals(parsedRawPrice);
+
+    const parsedRawMin = parsePriceInput(rawMin);
     const parsedMin = isOwner
-        ? rawMin.trim() === ""
+        ? !Number.isFinite(parsedRawMin)
             ? NaN
-            : roundToTwoDecimals(Number(rawMin))
+            : roundToTwoDecimals(parsedRawMin)
         : origMin;
+
+    const parsedRawMax = parsePriceInput(rawMax);
     const parsedMax = isOwner
-        ? rawMax.trim() === ""
+        ? !Number.isFinite(parsedRawMax)
             ? NaN
-            : roundToTwoDecimals(Number(rawMax))
+            : roundToTwoDecimals(parsedRawMax)
         : origMax;
 
     const isUnitPriceChanged =
@@ -342,10 +350,12 @@ function EditMultiplePrices() {
     const navigate = useNavigate();
     const items = useItemStore((state) => state.items);
     const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
-    const currentRole =
-        useAuthStore((state) => state.user?.role) ?? "Cashier";
-    const isOwner = currentRole === "Owner";
-    const isCashier = currentRole === "Cashier";
+    const isOwner = usePermissionStore((state) =>
+        state.can("editItemLimitsDirect"),
+    );
+    const isCashier = !usePermissionStore((state) =>
+        state.can("editItemUnitPriceDirect"),
+    );
 
     const [searchQuery, setSearchQuery] = useState("");
     const [sortKey, setSortKey] = useState<SortKey>("updatedAt_desc");
@@ -521,8 +531,9 @@ function EditMultiplePrices() {
     function handleDraftFieldChange(
         itemId: string,
         field: keyof RowDraft,
-        raw: string,
+        rawInput: string,
     ) {
+        const raw = stripPriceCommas(rawInput);
         if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
         setDrafts((prev) => ({
             ...prev,
@@ -544,8 +555,10 @@ function EditMultiplePrices() {
         if (!currentDraft) return;
 
         const raw = currentDraft[field];
-        const parsed =
-            raw.trim() === "" ? 0 : roundToTwoDecimals(Number(raw));
+        const numeric = parsePriceInput(raw);
+        const parsed = !Number.isFinite(numeric)
+            ? 0
+            : roundToTwoDecimals(numeric);
         const formatted = formatPrice(Number.isFinite(parsed) ? parsed : 0);
 
         const nextDraft: RowDraft = {

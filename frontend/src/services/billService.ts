@@ -5,6 +5,34 @@ import type {
     MultipleBillSuccessResponse,
     SingleBillSuccessResponse,
 } from "../types/billTypes";
+import { getValidOwnerViewAuthToken } from "../utility/ownerViewAuth";
+
+function ownerAuthHeaders(): Record<string, string> {
+    const token = getValidOwnerViewAuthToken();
+    return token ? { "X-Owner-Auth-Token": token } : {};
+}
+
+export interface AuthorizePurchaseHistoryResponse {
+    success: boolean;
+    message: string;
+    data: {
+        viewAuthToken: string;
+        authorizedByName: string;
+        expiresAt: string;
+    };
+}
+
+// AUTHORIZE PURCHASE HISTORY VIEW
+export async function authorizePurchaseHistoryView(
+    authUsername: string,
+    authPassword: string,
+) {
+    return httpRequest<AuthorizePurchaseHistoryResponse>({
+        url: "/bills/authorize-view",
+        method: "POST",
+        data: { authUsername, authPassword },
+    });
+}
 
 // CREATE
 export async function createSingleBill(data: BillToCreate) {
@@ -23,6 +51,7 @@ export async function getSingleBillById(bill_id: string) {
     const result = await httpRequest<SingleBillSuccessResponse>({
         url: `/bills/${encodeURIComponent(bill_id)}`,
         method: "GET",
+        headers: ownerAuthHeaders(),
     });
 
     console.log(result);
@@ -51,6 +80,7 @@ export async function getMultipleBillsPaginated(
         url: "/bills",
         method: "GET",
         params: queryParams,
+        headers: ownerAuthHeaders(),
     });
 
     return result;

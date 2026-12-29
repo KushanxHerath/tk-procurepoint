@@ -7,6 +7,21 @@ const api: AxiosInstance = axios.create({
   },
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      (error.response?.data as { code?: string } | undefined)?.code ===
+        "SESSION_EXPIRED"
+    ) {
+      window.dispatchEvent(new CustomEvent("tk:session-expired"));
+    }
+    return Promise.reject(error);
+  },
+);
+
 export async function httpRequest<T>(config: AxiosRequestConfig): Promise<T> {
   const token = localStorage.getItem("authToken");
 

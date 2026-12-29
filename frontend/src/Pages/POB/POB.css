@@ -1,22 +1,24 @@
 .pob-header-info {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
 .pob-header-item {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 18px;
+    gap: 7px;
+    font-size: 14.5px;
     font-weight: 500;
+    color: #3b322b;
 }
 
 .pob-header-label {
-    font-size: 22px;
+    font-size: 15px;
     font-weight: 600;
-    color: #141414;
+    color: #3b322b;
+    white-space: nowrap;
 }
 
 .pob-table-container {

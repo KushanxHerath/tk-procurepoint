@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Bill = require("../models/bill.model");
+const CreditBill = require("../models/creditBill.model");
 const Item = require("../models/item.model");
 
 function parseSriLankaBoundary(dateStr, boundary) {
@@ -84,8 +85,8 @@ function formatMonthBucketLabel(isoMonth) {
     return `${months[mIdx] || parts[1]} ${parts[0].slice(-2)}`;
 }
 
-async function aggregateKpis(matchQuery) {
-    const [res] = await Bill.aggregate([
+async function aggregateKpis(matchQuery, Model = Bill) {
+    const [res] = await Model.aggregate([
         { $match: matchQuery },
         {
             $addFields: {
@@ -231,6 +232,9 @@ async function getProcurementReportSummary(req, res) {
         const [
             currentKpis,
             previousKpis,
+            creditSettledCurrent,
+            creditSettledPrev,
+            unpaidCreditAgg,
             rawTrend,
             rawItemStats,
             rawSupplierStats,
@@ -238,6 +242,9 @@ async function getProcurementReportSummary(req, res) {
         ] = await Promise.all([
             aggregateKpis(currentMatch),
             aggregateKpis(prevMatch),
+            aggregateKpis({ ...currentMatch, purchaseType: "Credit" }),
+            aggregateKpis({ ...prevMatch, purchaseType: "Credit" }),
+            aggregateKpis(baseFilter, CreditBill),
             // 1. Spend trend over time
             Bill.aggregate([
                 { $match: currentMatch },
@@ -495,6 +502,20 @@ async function getProcurementReportSummary(req, res) {
                         currentKpis.totalQuantity,
                         previousKpis.totalQuantity,
                     ),
+                    creditBillsSettledCount: creditSettledCurrent.totalBills,
+                    creditBillsSettledSpend: creditSettledCurrent.totalSpend,
+                    creditSettledCountChangePct: calcPercentChange(
+                        creditSettledCurrent.totalBills,
+                        creditSettledPrev.totalBills,
+                    ),
+                    creditSettledSpendChangePct: calcPercentChange(
+                        creditSettledCurrent.totalSpend,
+                        creditSettledPrev.totalSpend,
+                    ),
+                    unpaidCreditCount: unpaidCreditAgg.totalBills,
+                    unpaidCreditTotal: unpaidCreditAgg.totalSpend,
+                    previousCreditSettledCount: creditSettledPrev.totalBills,
+                    previousCreditSettledSpend: creditSettledPrev.totalSpend,
                 },
                 spendTrend,
                 topItemsBySpend,

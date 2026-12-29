@@ -3,7 +3,7 @@ import axios from "axios";
 import { AlertTriangle } from "lucide-react";
 import { deleteSingleItemById } from "../../services/itemService";
 import { useItemStore } from "../../stores/itemStore";
-import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import type { Item } from "../../types/types";
 import "./DeleteItemModal.css";
 
@@ -19,9 +19,9 @@ function DeleteItemModal({ item, onClose }: DeleteItemModalProps) {
     const [errors, setErrors] = useState<string[]>([]);
 
     const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
-    const currentUserRole =
-        useAuthStore((state) => state.user?.role) ?? "Cashier";
-    const isOwner = currentUserRole === "Owner";
+    const isOwner = usePermissionStore((state) =>
+        state.can("deleteItemDirect"),
+    );
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -82,7 +82,7 @@ function DeleteItemModal({ item, onClose }: DeleteItemModalProps) {
             >
                 <div className="div-header">
                     <h3 id="delete-item-title">Delete Item</h3>
-                    <p>{item.name}</p>
+                    <p style={{ fontWeight: 500 }}>{item.name}</p>
                 </div>
 
                 <div className="delete-item-body">

@@ -180,12 +180,38 @@ async function inlineImagesAsBase64(html: string): Promise<string> {
     return result;
 }
 
+export interface PrintDocumentNamingOptions {
+    pdfBaseName?: string;
+    pdfFileName?: string;
+}
+
+function isMicrosoftPrintToPdf(printerName: string): boolean {
+    return /^microsoft\s+print\s+to\s+pdf$/i.test((printerName || "").trim());
+}
+
+async function prepareMicrosoftPdfFilename(
+    fileName: string,
+    timeoutSeconds = 20,
+): Promise<void> {
+    if (!fileName) return;
+    try {
+        await fetch(`${API_BASE}/qz/prepare-pdf-filename`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fileName, timeoutSeconds }),
+        });
+    } catch {
+        // Non-fatal helper if backend watcher is unavailable
+    }
+}
+
 /**
  * Sends an HTML document to QZ Tray for direct silent printing without a dialog box.
  */
 export async function printHtmlViaQzTray(
     htmlContent: string,
     printerName?: string,
+    naming?: PrintDocumentNamingOptions,
 ): Promise<void> {
     if (!isQzConnected()) {
         const ok = await connectToQzTray();
@@ -217,6 +243,13 @@ export async function printHtmlViaQzTray(
         console.warn("Sinhala text-to-image conversion failed:", sinhalaErr);
     }
 
+    const targetIsMsPdf = isMicrosoftPrintToPdf(targetPrinter);
+    const desiredPdfFileName = naming?.pdfFileName || "";
+
+    if (targetIsMsPdf && desiredPdfFileName) {
+        await prepareMicrosoftPdfFilename(desiredPdfFileName, 20);
+    }
+
     const config = qz.configs.create(targetPrinter, {
         colorType: "color",
         copies: 1,
@@ -224,7 +257,7 @@ export async function printHtmlViaQzTray(
         duplex: false,
         encoding: "UTF-8",
         interpolation: "bicubic",
-        jobName: "TK ProcurePoint Invoice",
+        jobName: desiredPdfFileName || "TK ProcurePoint Invoice",
         margins: { top: 0, right: 0, bottom: 0, left: 0 },
         rasterize: false,
         rotation: 0,
@@ -247,10 +280,17 @@ export async function printHtmlViaQzTray(
 /**
  * Fallback: Opens the browser's native print dialog for the rendered HTML invoice.
  */
-export function printHtmlViaBrowserDialog(htmlContent: string): void {
+export function printHtmlViaBrowserDialog(
+    htmlContent: string,
+    naming?: PrintDocumentNamingOptions,
+): void {
     const existingFrame = document.getElementById("tk-print-fallback-iframe");
     if (existingFrame) {
         existingFrame.remove();
+    }
+
+    if (naming?.pdfFileName) {
+        void prepareMicrosoftPdfFilename(naming.pdfFileName, 30);
     }
 
     const iframe = document.createElement("iframe");
@@ -277,11 +317,26 @@ export function printHtmlViaBrowserDialog(htmlContent: string): void {
     const triggerPrint = () => {
         if (printed) return;
         printed = true;
+        const previousTitle = document.title;
+        if (naming?.pdfBaseName) {
+            document.title = naming.pdfBaseName;
+        }
+        const restoreTitle = () => {
+            if (naming?.pdfBaseName && document.title === naming.pdfBaseName) {
+                document.title = previousTitle;
+            }
+        };
         try {
+            window.addEventListener("afterprint", restoreTitle, { once: true });
+            iframe.contentWindow?.addEventListener("afterprint", restoreTitle, {
+                once: true,
+            });
             iframe.contentWindow?.focus();
             iframe.contentWindow?.print();
         } catch (err) {
             console.error("Browser print dialog error:", err);
+        } finally {
+            setTimeout(restoreTitle, 1500);
         }
     };
 

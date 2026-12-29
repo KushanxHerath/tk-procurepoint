@@ -182,6 +182,7 @@
 .ph-items-text {
     display: block;
     width: 100%;
+    font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -384,4 +385,105 @@
     background-color: #f5f5f5;
     color: #b8aea5;
     cursor: not-allowed;
+}
+
+/* ---------- Authorized View (Manager / Cashier) ---------- */
+.ph-auth-btn {
+    background-color: #2563eb;
+    border: 1.5px solid #2563eb;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.ph-auth-btn:hover:not(:disabled) {
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+}
+
+.ph-auth-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+.ph-auth-toolbar-btn {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.ph-auth-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ph-lock-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.ph-locked-box {
+    flex: 1;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px 24px;
+    text-align: center;
+}
+
+.ph-locked-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    border: 1.5px solid #bfdbfe;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.ph-locked-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e1916;
+    margin: 0;
+}
+
+.ph-locked-desc {
+    font-size: 14px;
+    font-weight: 500;
+    color: #786b62;
+    max-width: 420px;
+    margin: 0 0 6px;
 }

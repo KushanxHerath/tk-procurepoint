@@ -156,3 +156,81 @@
     color: #991b1b;
     transform: scale(0.97);
 }
+
+/* ---------- Rubber Latex Parametric Row Summary ---------- */
+.bill-row-item-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    padding-right: 12px;
+}
+
+.bill-row-latex-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #6b5344;
+    background-color: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 4px;
+    padding: 3px 8px;
+    max-width: 460px;
+}
+
+.bill-row-latex-edit-btn {
+    margin-left: auto;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid #fd6100;
+    background-color: #ffffff;
+    color: #fd6100;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bill-row-latex-edit-btn:hover {
+    background-color: #fd6100;
+    color: #ffffff;
+}
+
+.bill-row-latex-enter-btn {
+    align-self: flex-start;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px dashed #dc2626;
+    background-color: #fef2f2;
+    color: #dc2626;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bill-row-latex-enter-btn:hover {
+    background-color: #fee2e2;
+    border-color: #991b1b;
+}
+
+.bill-row-input--latex {
+    cursor: pointer !important;
+    background-color: #fff7ed;
+    border-color: #f59e0b;
+    color: #92400e;
+    font-weight: 600;
+}
+
+.bill-row-input--latex:hover:not(.bill-row-input--invalid) {
+    border-color: #fd6100;
+    background-color: #ffedd5;
+}

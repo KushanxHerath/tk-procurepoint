@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, Check, X } from "lucide-react";
+import type { PurchaseType } from "../../types/billTypes";
 import "./SaveBillModal.css";
 
 export type SaveBillModalStatus =
@@ -12,6 +13,7 @@ export type SaveBillModalStatus =
 interface SaveBillModalProps {
     status: SaveBillModalStatus;
     errors: string[];
+    purchaseType?: PurchaseType;
     onClose: () => void;
     onSuccessComplete: () => void;
 }
@@ -19,13 +21,24 @@ interface SaveBillModalProps {
 function SaveBillModal({
     status,
     errors,
+    purchaseType = "Cash",
     onClose,
     onSuccessComplete,
 }: SaveBillModalProps) {
+    const completedRef = useRef(false);
+    const isCredit = purchaseType === "Credit";
+
+    const finishSuccess = () => {
+        if (completedRef.current) return;
+        completedRef.current = true;
+        onSuccessComplete();
+    };
+
     useEffect(() => {
         if (status === "success") {
+            completedRef.current = false;
             const timer = setTimeout(() => {
-                onSuccessComplete();
+                finishSuccess();
             }, 1600);
             return () => clearTimeout(timer);
         }
@@ -36,7 +49,15 @@ function SaveBillModal({
             }, 4000);
             return () => clearTimeout(timer);
         }
-    }, [status, onClose, onSuccessComplete]);
+    }, [status, onClose]);
+
+    const handleCloseClick = () => {
+        if (status === "success") {
+            finishSuccess();
+        } else if (status !== "loading") {
+            onClose();
+        }
+    };
 
     return createPortal(
         <div
@@ -47,6 +68,17 @@ function SaveBillModal({
             onClick={(e) => e.stopPropagation()}
         >
             <div className={`save-bill-modal save-bill-modal--${status}`}>
+                {status !== "loading" && (
+                    <button
+                        type="button"
+                        className="sbm-close-btn"
+                        aria-label="Close modal"
+                        onClick={handleCloseClick}
+                    >
+                        <X size={18} strokeWidth={2.3} />
+                    </button>
+                )}
+
                 <div className="sbm-header">
                     <div className="sbm-status-visual">
                         {status === "loading" && (
@@ -70,25 +102,33 @@ function SaveBillModal({
 
                     <h3 id="sbm-dialog-title" className="sbm-title">
                         {status === "loading"
-                            ? "Saving Invoice..."
+                            ? isCredit
+                                ? "Issuing Credit Invoice..."
+                                : "Saving Invoice..."
                             : status === "success"
-                              ? "Invoice Saved Successfully!"
-                              : "Cannot Save Invoice"}
+                              ? isCredit
+                                  ? "Credit Invoice Issued!"
+                                  : "Invoice Saved Successfully!"
+                              : isCredit
+                                ? "Cannot Issue Credit Invoice"
+                                : "Cannot Save Invoice"}
                     </h3>
                 </div>
 
                 <div className="sbm-body">
                     {status === "loading" && (
                         <p className="sbm-subtitle">
-                            Please wait while your purchase invoice is being
-                            recorded...
+                            {isCredit
+                                ? "Please wait while this credit purchase is being recorded..."
+                                : "Please wait while your purchase invoice is being recorded..."}
                         </p>
                     )}
 
                     {status === "success" && (
                         <p className="sbm-subtitle">
-                            The purchase record has been saved and is ready for
-                            printing.
+                            {isCredit
+                                ? "The credit purchase has been recorded and is ready for printing."
+                                : "The purchase record has been saved and is ready for printing."}
                         </p>
                     )}
 

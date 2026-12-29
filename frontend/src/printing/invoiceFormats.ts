@@ -12,6 +12,9 @@ export interface PrintableInvoiceData {
     billId: string;
     supplierName: string;
     supplierContactNo?: string;
+    purchaseType?: "Cash" | "Credit";
+    isPaid?: boolean;
+    issuedAt?: string | null;
     createdAt?: string;
     cashierName?: string;
     billRows: BillRowToCreate[];
@@ -59,6 +62,12 @@ function renderTextWithSinhala(text: string): string {
     );
 }
 
+function formatDrcFactor(value: number | null | undefined): string {
+    if (value === null || value === undefined) return "—";
+    const num = Number(value);
+    return Number.isFinite(num) ? num.toFixed(2) : "—";
+}
+
 /**
  * Format 1 (Default): Thermal POS Receipt (80mm Roll)
  * Mock Header, Content (Bill Rows), and Footer using TK_Traders_Logo.svg.
@@ -74,8 +83,15 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         const baseUrl = options.assetBaseUrl ?? window.location.origin;
         const logoUrl = `${baseUrl}/TK_Traders_Logo.svg`;
         const grandTotal = calculateBillTotal(bill.billRows, bill.total);
-        const dateDisplay = formatDate(
+        const isCredit =
+            String(bill.purchaseType || "").trim().toLowerCase() === "credit";
+        const isPaid = isCredit ? bill.isPaid === true : true;
+        const paymentStatusLabel = isCredit && !isPaid ? "CREDIT" : "PAID";
+        const paidDateDisplay = formatDate(
             bill.createdAt || new Date().toISOString(),
+        );
+        const issuedDateDisplay = formatDate(
+            bill.issuedAt || bill.createdAt || new Date().toISOString(),
         );
         const phoneDisplay = bill.supplierContactNo
             ? formatPhoneNumber(bill.supplierContactNo)
@@ -85,17 +101,34 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
             .map((row, idx) => {
                 const lineTotal =
                     (Number(row.qty) || 0) * (Number(row.billedUPrice) || 0);
+                const latex =
+                    row.parametricData?.parametricKey === "RUBBER_LATEX"
+                        ? row.parametricData
+                        : null;
+
+                const metaHtml = latex
+                    ? `<div class="item-meta">Gross: ${formatFlooredQty(latex.grossWeight)} | Tare: ${latex.tareWeight !== null && latex.tareWeight !== undefined ? formatFlooredQty(latex.tareWeight) : "—"} | Latex: ${formatFlooredQty(latex.latexMass)} kg</div>
+                       <div class="item-meta">Metrolac: ${latex.metrolacReading ?? "Pending"} (DRC ${formatDrcFactor(latex.drcFactor)})</div>
+                       <div class="item-meta">Dry Mass: ${formatFlooredQty(latex.totalDryMass)} kg &times; ${formatPrice(row.billedUPrice)}</div>`
+                    : `<div class="item-meta">${formatFlooredQty(row.qty)} &times; ${formatPrice(row.billedUPrice)}</div>`;
+
                 return `
                 <tr>
                     <td class="col-no">${formatRowNumber(idx + 1)}</td>
                     <td class="col-item">
                         <div class="item-title">${renderTextWithSinhala(row.itemName)}</div>
-                        <div class="item-meta">${formatFlooredQty(row.qty)} &times; ${formatPrice(row.billedUPrice)}</div>
+                        ${metaHtml}
                     </td>
                     <td class="col-total">${formatPrice(lineTotal)}</td>
                 </tr>`;
             })
             .join("");
+
+        const creditBannerHtml = isCredit
+            ? `<div class="copy-banner">
+                   <strong>CREDIT PURCHASE</strong>
+               </div>`
+            : "";
 
         const copyBannerHtml = options.isCopy
             ? `<div class="copy-banner">
@@ -104,11 +137,32 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
                </div>`
             : "";
 
+        const dateRowsHtml = isCredit
+            ? `<div class="meta-row">
+                   <span class="meta-label">Issued Date:</span>
+                   <span>${escapeHtml(issuedDateDisplay)}</span>
+               </div>
+               ${
+                   isPaid
+                       ? `<div class="meta-row">
+                              <span class="meta-label">Paid Date:</span>
+                              <span>${escapeHtml(paidDateDisplay)}</span>
+                          </div>`
+                       : ""
+               }`
+            : `<div class="meta-row">
+                   <span class="meta-label">Date:</span>
+                   <span>${escapeHtml(paidDateDisplay)}</span>
+               </div>`;
+
+        const isOriginal = !options.isCopy;
+        const pdfBaseName = `${bill.billId}-${isOriginal ? "original" : "duplicate"}`;
+
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Invoice ${escapeHtml(bill.billId)}</title>
+<title>${escapeHtml(pdfBaseName)}</title>
 <style>
     @page {
         margin: 4mm;
@@ -261,6 +315,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
         <div class="company-sub">Sri Lanka &bull; Tel: 035 222 9243</div>
     </div>
 
+    ${creditBannerHtml}
     ${copyBannerHtml}
 
     <div class="meta-block">
@@ -268,10 +323,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
             <span class="meta-label">Bill ID:</span>
             <span class="mono">${escapeHtml(bill.billId)}</span>
         </div>
-        <div class="meta-row">
-            <span class="meta-label">Date:</span>
-            <span>${escapeHtml(dateDisplay)}</span>
-        </div>
+        ${dateRowsHtml}
         <div class="meta-row">
             <span class="meta-label">Supplier:</span>
             <span>${renderTextWithSinhala(bill.supplierName || "Unknown")}</span>
@@ -315,7 +367,7 @@ const thermal80mmFormat: InvoiceFormatDefinition = {
 
     <!-- MOCK FOOTER -->
     <div class="receipt-footer">
-        <p><strong>Payment Status: PAID</strong></p>
+        <p><strong>Payment Status: ${paymentStatusLabel}</strong></p>
         <p>Thank you for supplying to TK Traders!</p>
         <p style="font-size:10px;color:#666;">System Generated Procurement Receipt</p>
         <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #ccc;font-size:9.5px;color:#555;line-height:1.35;">
@@ -344,8 +396,15 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
         const baseUrl = options.assetBaseUrl ?? window.location.origin;
         const logoUrl = `${baseUrl}/TK_Traders_Logo.svg`;
         const grandTotal = calculateBillTotal(bill.billRows, bill.total);
-        const dateDisplay = formatDate(
+        const isCredit =
+            String(bill.purchaseType || "").trim().toLowerCase() === "credit";
+        const isPaid = isCredit ? bill.isPaid === true : true;
+        const paymentStatusLabel = isCredit && !isPaid ? "CREDIT" : "PAID";
+        const paidDateDisplay = formatDate(
             bill.createdAt || new Date().toISOString(),
+        );
+        const issuedDateDisplay = formatDate(
+            bill.issuedAt || bill.createdAt || new Date().toISOString(),
         );
         const phoneDisplay = bill.supplierContactNo
             ? formatPhoneNumber(bill.supplierContactNo)
@@ -355,16 +414,41 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
             .map((row, idx) => {
                 const lineTotal =
                     (Number(row.qty) || 0) * (Number(row.billedUPrice) || 0);
+                const latex =
+                    row.parametricData?.parametricKey === "RUBBER_LATEX"
+                        ? row.parametricData
+                        : null;
+
+                const descriptionHtml = latex
+                    ? `${renderTextWithSinhala(row.itemName)}
+                       <div class="mono" style="font-size:10.5px;color:#555;margin-top:3px;">
+                           Gross: ${formatFlooredQty(latex.grossWeight)} kg &bull; Tare: ${latex.tareWeight !== null && latex.tareWeight !== undefined ? `${formatFlooredQty(latex.tareWeight)} kg` : "—"} &bull; Latex Mass: ${formatFlooredQty(latex.latexMass)} kg
+                       </div>
+                       <div class="mono" style="font-size:10.5px;color:#555;margin-top:1px;">
+                           Metrolac: ${latex.metrolacReading ?? "Pending"} (DRC ${formatDrcFactor(latex.drcFactor)}) &bull; Dry Mass: ${formatFlooredQty(latex.totalDryMass)} kg
+                       </div>`
+                    : renderTextWithSinhala(row.itemName);
+
+                const qtyDisplay = latex
+                    ? `${formatFlooredQty(latex.totalDryMass)} kg`
+                    : formatFlooredQty(row.qty);
+
                 return `
                 <tr>
                     <td class="mono">${formatRowNumber(idx + 1)}</td>
-                    <td>${renderTextWithSinhala(row.itemName)}</td>
-                    <td class="center mono">${formatFlooredQty(row.qty)}</td>
+                    <td>${descriptionHtml}</td>
+                    <td class="center mono">${qtyDisplay}</td>
                     <td class="right mono">${formatPrice(row.billedUPrice)}</td>
                     <td class="right mono bold">${formatPrice(lineTotal)}</td>
                 </tr>`;
             })
             .join("");
+
+        const creditBannerHtml = isCredit
+            ? `<div class="voucher-credit-notice">
+                   CREDIT PURCHASE
+               </div>`
+            : "";
 
         const copyBannerHtml = options.isCopy
             ? `<div class="voucher-copy-notice">
@@ -372,11 +456,23 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
                </div>`
             : "";
 
+        const infoDateHtml = isCredit
+            ? `<div class="info-item"><strong>Issued Date:</strong> ${escapeHtml(issuedDateDisplay)}</div>
+               ${
+                   isPaid
+                       ? `<div class="info-item"><strong>Paid Date:</strong> ${escapeHtml(paidDateDisplay)}</div>`
+                       : ""
+               }`
+            : `<div class="info-item"><strong>Date:</strong> ${escapeHtml(paidDateDisplay)}</div>`;
+
+        const isOriginal = !options.isCopy;
+        const pdfBaseName = `${bill.billId}-${isOriginal ? "original" : "duplicate"}`;
+
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Purchase Voucher ${escapeHtml(bill.billId)}</title>
+<title>${escapeHtml(pdfBaseName)}</title>
 <style>
     @page {
         margin: 10mm;
@@ -446,6 +542,18 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
     .voucher-badge .mono {
         font-size: 14px;
         font-weight: bold;
+    }
+    .voucher-credit-notice {
+        margin-bottom: 10px;
+        padding: 7px 12px;
+        background: #f3f4f6;
+        border: 1.5px solid #111;
+        color: #111;
+        font-weight: bold;
+        font-size: 13px;
+        text-align: center;
+        letter-spacing: 0.06em;
+        border-radius: 4px;
     }
     .voucher-copy-notice {
         margin-bottom: 12px;
@@ -558,13 +666,14 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
             </div>
         </div>
 
+        ${creditBannerHtml}
         ${copyBannerHtml}
 
         <div class="info-grid">
             <div class="info-item"><strong>Supplier:</strong> ${renderTextWithSinhala(bill.supplierName || "Unknown")}</div>
-            <div class="info-item"><strong>Paid On:</strong> ${escapeHtml(dateDisplay)}</div>
+            ${infoDateHtml}
             <div class="info-item"><strong>Contact No:</strong> <span class="mono">${escapeHtml(phoneDisplay)}</span></div>
-            <div class="info-item"><strong>Status:</strong> PAID</div>
+            <div class="info-item"><strong>Payment Status:</strong> ${paymentStatusLabel}</div>
             ${
                 bill.cashierName
                     ? `<div class="info-item"><strong>Cashier:</strong> ${renderTextWithSinhala(bill.cashierName)}</div>`
@@ -599,6 +708,7 @@ const standardVoucherFormat: InvoiceFormatDefinition = {
                 <div class="sig-line">Supplier Signature</div>
             </div>
             <div style="text-align: center;">
+                <p><strong>Payment Status: ${paymentStatusLabel}</strong></p>
                 <p><strong>Thank you for your business!</strong></p>
                 <p>TK ProcurePoint Automated Billing System</p>
             </div>

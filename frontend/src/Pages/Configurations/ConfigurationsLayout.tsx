@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Printer, Shield } from "lucide-react";
+import { BookOpen, CreditCard, Printer, Shield, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "../../stores/authStore";
 import "./ConfigurationsLayout.css";
 
@@ -29,20 +29,52 @@ function ConfigurationsLayout() {
                     <span>Printing Configuration</span>
                 </NavLink>
 
+                <NavLink
+                    to="/configurations/documentation"
+                    className={({ isActive }) =>
+                        `config-subnav-link${isActive ? " active" : ""}`
+                    }
+                >
+                    <BookOpen size={16} />
+                    <span>Documentation</span>
+                </NavLink>
+
                 {isOwner && (
-                    <NavLink
-                        to="/configurations/manage-admins"
-                        className={({ isActive }) =>
-                            `config-subnav-link${
-                                isActive || isManageAdminsActive
-                                    ? " active"
-                                    : ""
-                            }`
-                        }
-                    >
-                        <Shield size={16} />
-                        <span>Manage Admins</span>
-                    </NavLink>
+                    <>
+                        <NavLink
+                            to="/configurations/credit-items"
+                            className={({ isActive }) =>
+                                `config-subnav-link${isActive ? " active" : ""}`
+                            }
+                        >
+                            <CreditCard size={16} />
+                            <span>Credit Items</span>
+                        </NavLink>
+
+                        <NavLink
+                            to="/configurations/role-permissions"
+                            className={({ isActive }) =>
+                                `config-subnav-link${isActive ? " active" : ""}`
+                            }
+                        >
+                            <ShieldCheck size={16} />
+                            <span>Role Permissions</span>
+                        </NavLink>
+
+                        <NavLink
+                            to="/configurations/manage-admins"
+                            className={({ isActive }) =>
+                                `config-subnav-link${
+                                    isActive || isManageAdminsActive
+                                        ? " active"
+                                        : ""
+                                }`
+                            }
+                        >
+                            <Shield size={16} />
+                            <span>Manage Admins</span>
+                        </NavLink>
+                    </>
                 )}
             </div>
 

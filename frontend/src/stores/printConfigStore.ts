@@ -142,17 +142,23 @@ export const usePrintConfigStore = create<PrintConfigState>((set, get) => {
                 ...bill,
                 cashierName: bill.cashierName || loggedInName || undefined,
             };
+            const isOriginal = !options.isCopy;
+            const cleanBillId = String(bill.billId || "invoice").trim();
+            const pdfBaseName = `${cleanBillId}-${isOriginal ? "original" : "duplicate"}`;
+            const pdfFileName = `${pdfBaseName}.pdf`;
+            const naming = { pdfBaseName, pdfFileName };
+
             const html = format.renderHtml(enrichedBill, options);
 
             try {
-                await printHtmlViaQzTray(html, selectedPrinter);
+                await printHtmlViaQzTray(html, selectedPrinter, naming);
                 return { method: "qz" };
             } catch (err) {
                 console.warn(
                     "Direct QZ Tray print failed; falling back to browser print dialog:",
                     err,
                 );
-                printHtmlViaBrowserDialog(html);
+                printHtmlViaBrowserDialog(html, naming);
                 return { method: "dialog" };
             }
         },

@@ -7,28 +7,26 @@ const {
     deleteSingleSupplierById,
     getAllSuppliers,
 } = require("../controllers/supplier.controller");
-const { protect, authorize } = require("../middlewares/auth.middleware");
+const { protect } = require("../middlewares/auth.middleware");
+const { requirePermission } = require("../services/permissionService");
 
 //CREATE
-router.post("/", protect, authorize("Manager", "Owner"), createSingleSupplier);
+router.post("/", protect, requirePermission("addSupplier"), createSingleSupplier);
 
 //READ
 router.get(
     "/",
     protect,
-    authorize("Cashier", "Manager", "Owner"),
     getMultipleSuppliersPaginated,
 );
 router.get(
     "/all",
     protect,
-    authorize("Cashier", "Manager", "Owner"),
     getAllSuppliers,
 );
 router.get(
     "/:identifier",
     protect,
-    authorize("Cashier", "Manager", "Owner"),
     getSingleSupplierByIdOrName,
 );
 
@@ -36,11 +34,16 @@ router.get(
 router.patch(
     "/:id",
     protect,
-    authorize("Manager", "Owner"),
+    requirePermission("editSupplier"),
     updateSingleSupplierById,
 );
 
 //DELETE
-router.delete("/:id", protect, authorize("Owner"), deleteSingleSupplierById);
+router.delete(
+    "/:id",
+    protect,
+    requirePermission("deleteSupplier"),
+    deleteSingleSupplierById,
+);
 
 module.exports = router;

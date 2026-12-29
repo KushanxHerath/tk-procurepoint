@@ -5,6 +5,7 @@ import {
     getComputerTodayDateStr,
     useDailyPriceStore,
 } from "../../stores/dailyPriceStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import { showErrorToast, showSuccessToast } from "../../stores/toastStore";
 import "./DailyPriceNotice.css";
 
@@ -26,6 +27,9 @@ function DailyPriceNotice() {
     );
 
     const [marking, setMarking] = useState(false);
+    const canMarkDone = usePermissionStore((state) =>
+        state.can("markDailyPricesDone"),
+    );
 
     useEffect(() => {
         checkTodayStatus();
@@ -91,15 +95,17 @@ function DailyPriceNotice() {
                     <ArrowRight size={15} />
                 </button>
 
-                <button
-                    type="button"
-                    className="btn bo dpn-btn"
-                    disabled={marking}
-                    onClick={handleAlready}
-                >
-                    <Check size={15} />
-                    <span>{marking ? "Saving..." : "Already"}</span>
-                </button>
+                {canMarkDone && (
+                    <button
+                        type="button"
+                        className="btn bo dpn-btn"
+                        disabled={marking}
+                        onClick={handleAlready}
+                    >
+                        <Check size={15} />
+                        <span>{marking ? "Saving..." : "Already"}</span>
+                    </button>
+                )}
 
                 <button
                     type="button"

@@ -148,3 +148,11 @@ export async function bulkUpdateItemPrices(payload: {
     data: payload,
   });
 }
+
+export async function updateCreditPurchasableItems(creditItemIds: string[]) {
+  return httpRequest<MultipleItemSuccessResponse>({
+    url: "/items/credit-config",
+    method: "PATCH",
+    data: { creditItemIds },
+  });
+}

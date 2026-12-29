@@ -1,0 +1,78 @@
+.latex-modal-card {
+    width: 560px;
+    max-width: 95vw;
+}
+
+.latex-modal-header {
+    position: relative;
+    padding: 16px 44px 14px 20px !important;
+    text-align: left !important;
+}
+
+.latex-modal-close-btn {
+    position: absolute !important;
+    top: 12px;
+    right: 12px;
+}
+
+.latex-form-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.latex-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.latex-row-2 {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 12px;
+    align-items: end;
+}
+
+.latex-row-3 .div-input input,
+.latex-row-2 .div-input input {
+    width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+}
+
+.latex-calc-input {
+    background-color: #f3ede6 !important;
+    border-color: #d6c8ba !important;
+    color: #3b322b !important;
+    font-weight: 600 !important;
+    cursor: not-allowed !important;
+}
+
+.latex-dry-mass-input {
+    background-color: #fff3e5 !important;
+    border: 1.5px solid #fd6100 !important;
+    color: #b84400 !important;
+    font-weight: 700 !important;
+    font-size: 15px !important;
+    cursor: not-allowed !important;
+}
+
+.latex-price-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background-color: #f8f5f2;
+    border: 1px solid #e5ddd5;
+    font-size: 13px;
+    color: #3b322b;
+    margin-top: 14px;
+}
+
+.latex-price-preview strong {
+    color: #141414;
+    font-size: 14px;
+}

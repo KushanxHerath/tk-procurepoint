@@ -4,6 +4,23 @@ const jwt = require("jsonwebtoken");
 
 const USERNAME_REGEX = /^[a-z0-9.-]+$/;
 
+function getSriLankaDateStr(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Colombo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function getSecondsUntilSriLankaEndOfDay(now = new Date()) {
+  const todayStr = getSriLankaDateStr(now);
+  const endOfDay = new Date(`${todayStr}T23:59:59.999+05:30`);
+  const diffSeconds = Math.floor((endOfDay.getTime() - now.getTime()) / 1000);
+  if (!Number.isFinite(diffSeconds)) return 86400;
+  return Math.max(60, Math.min(86400, diffSeconds));
+}
+
 function serializeUser(user) {
   return {
     id: user._id,
@@ -30,10 +47,14 @@ async function loginUser(req, res) {
     const user = await User.findOne({ username: rawUsername });
 
     if (user && (await user.matchPassword(String(password || "")))) {
+      const now = new Date();
+      const loginDate = getSriLankaDateStr(now);
+      const expiresInSeconds = getSecondsUntilSriLankaEndOfDay(now);
+
       const token = jwt.sign(
-        { id: user._id, role: user.role },
+        { id: user._id, role: user.role, loginDate },
         process.env.JWT_SECRET,
-        { expiresIn: "30d" },
+        { expiresIn: expiresInSeconds },
       );
 
       return res.status(200).json({

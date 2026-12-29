@@ -1,0 +1,161 @@
+/* Reuses Purchase History layout classes for total visual consistency */
+
+.cp-chips-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -8px 0 14px;
+    min-height: 0;
+    flex-shrink: 0;
+}
+
+.cp-chips-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #8b7d75;
+    margin-right: 2px;
+}
+
+.cp-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background-color: #fff7e9;
+    border: 1px solid #f0cfa6;
+    color: #7c3f0d;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: default;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.18s ease,
+        padding-right 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: cp-chip-in 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.cp-chip:hover {
+    background-color: #ffedd5;
+    border-color: #fd6100;
+    color: #9a3412;
+    padding-right: 7px;
+    box-shadow: 0 2px 8px rgba(253, 97, 0, 0.14);
+}
+
+.cp-chip-label {
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.cp-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #c2410c;
+    padding: 0;
+    border-radius: 50%;
+    cursor: pointer;
+
+    /* Hidden until hovered over the chip */
+    opacity: 0;
+    width: 0;
+    height: 16px;
+    margin-left: 0;
+    overflow: hidden;
+    transform: scale(0.55);
+    pointer-events: none;
+    transition:
+        opacity 0.18s ease,
+        width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.14s ease,
+        color 0.14s ease;
+}
+
+.cp-chip:hover .cp-chip-remove,
+.cp-chip:focus-within .cp-chip-remove {
+    opacity: 1;
+    width: 16px;
+    margin-left: 6px;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+.cp-chip-remove:hover {
+    background-color: #fd6100;
+    color: #ffffff;
+}
+
+@keyframes cp-chip-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.8) translateY(3px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.cp-issued-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #b45309;
+    background-color: #fef3c7;
+    border: 1px solid #fcd34d;
+    margin-left: 6px;
+}
+
+/* ---------- Credit Purchases Multi-Select & Settle Controls ---------- */
+.cp-settle-btn {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.cp-checkbox-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.cp-select-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #fd6100;
+    cursor: pointer;
+}
+
+.cp-select-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.ph-tr.cp-tr--selected {
+    background-color: #fff6eb;
+}
+
+.ph-tr.cp-tr--selected:hover {
+    background-color: #ffefd9;
+}

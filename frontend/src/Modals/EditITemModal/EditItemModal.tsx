@@ -6,11 +6,14 @@ import type { Item } from "../../types/types";
 import {
   formatItemCode,
   formatPrice,
+  parsePriceInput,
   roundToTwoDecimals,
+  stripPriceCommas,
 } from "../../utility/formatting";
 import { updateSingleItemById } from "../../services/itemService";
 import { useItemStore } from "../../stores/itemStore";
 import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 
 interface EditItemModalProps {
   initialItem: Item;
@@ -32,6 +35,13 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
   const currentUserRole =
     useAuthStore((state) => state.user?.role) ?? "Cashier";
   const isOwner = currentUserRole === "Owner";
+  const canEditName = usePermissionStore((state) => state.can("editItemName"));
+  const canEditPriceDirect = usePermissionStore((state) =>
+    state.can("editItemUnitPriceDirect"),
+  );
+  const canEditLimitsDirect = usePermissionStore((state) =>
+    state.can("editItemLimitsDirect"),
+  );
 
   const [item, setItem] = useState<Item>({
     ...initialItem,
@@ -51,8 +61,12 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
   );
 
   // Separate 8-click continuous unlock states for Min Unit Price and Max Unit Price
-  const [minUnlocked, setMinUnlocked] = useState<boolean>(isOwner);
-  const [maxUnlocked, setMaxUnlocked] = useState<boolean>(isOwner);
+  const [minUnlocked, setMinUnlocked] = useState<boolean>(
+    isOwner || canEditLimitsDirect,
+  );
+  const [maxUnlocked, setMaxUnlocked] = useState<boolean>(
+    isOwner || canEditLimitsDirect,
+  );
 
   const minClickTrackRef = useRef<{ count: number; lastTime: number }>({
     count: 0,
@@ -83,17 +97,16 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
   const isAnyDataChanged =
     isNameChanged || isUnitPriceChanged || isMinMaxChanged;
 
-  // Determine whether the credential form should be displayed:
-  // - Owner: always asks for Owner password (1 input)
-  // - Manager: only asks for Owner credentials (Username + Password) if Min/Max Unit Price is edited
-  // - Cashier: hidden initially; appears once any data is changed (Manager/Owner if only Default Unit Price changed, Owner only if Min/Max changed)
-  const showCredentialForm = isOwner
-    ? true
-    : currentUserRole === "Manager"
-      ? isMinMaxChanged
-      : isAnyDataChanged;
+  // Determine whether the credential form should be displayed dynamically from Role Permissions:
+  // - Owner: always confirms with own Owner password (1 input)
+  // - Others: asks for Owner credentials if Min/Max changed without limit permission;
+  //   asks for Manager/Owner credentials if unit price changed without price permission.
+  const needsLimitAuth = !isOwner && isMinMaxChanged && !canEditLimitsDirect;
+  const needsPriceAuth =
+    !isOwner && !isMinMaxChanged && isAnyDataChanged && !canEditPriceDirect;
 
-  const requiresOwnerOnly = isOwner || isMinMaxChanged;
+  const showCredentialForm = isOwner || needsLimitAuth || needsPriceAuth;
+  const requiresOwnerOnly = isOwner || needsLimitAuth;
 
   const authPermissionMessage = isOwner
     ? "Confirm with your Owner password to update this item"
@@ -126,10 +139,11 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
   }
 
   function handleDecimalChange(
-    raw: string,
+    rawInput: string,
     setText: (val: string) => void,
     field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
   ) {
+    const raw = stripPriceCommas(rawInput);
     if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
     setText(raw);
     setItem((prev) => ({
@@ -143,8 +157,8 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
     setText: (val: string) => void,
     field: "unitPrice" | "minUnitPrice" | "maxUnitPrice",
   ) {
-    const parsed = Number(text);
-    if (!Number.isFinite(parsed) || parsed < 0 || text.trim() === "") {
+    const parsed = parsePriceInput(text);
+    if (!Number.isFinite(parsed) || parsed < 0 || stripPriceCommas(text).trim() === "") {
       setText("0.00");
       setItem((prev) => ({ ...prev, [field]: 0 }));
       return;
@@ -219,7 +233,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
       setUpdating(true);
 
       const payload: Record<string, unknown> = {
-        name: isOwner ? item.name.trim() : initialItem.name.trim(),
+        name: canEditName ? item.name.trim() : initialItem.name.trim(),
         unitPrice: roundToTwoDecimals(item.unitPrice),
         minUnitPrice: roundToTwoDecimals(item.minUnitPrice ?? initialMinPrice),
         maxUnitPrice: roundToTwoDecimals(item.maxUnitPrice ?? initialMaxPrice),
@@ -259,7 +273,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
       >
         <div className="div-header">
           <h3 id="edit-item-title">Edit Item</h3>
-          <p>{initialItem.name}</p>
+          <p style={{ fontWeight: 500 }}>{initialItem.name}</p>
         </div>
 
         <div className="div-form modal">
@@ -272,7 +286,7 @@ function EditItemModal({ initialItem, onClose }: EditItemModalProps) {
                   id="item-name"
                   type="text"
                   value={item.name}
-                  disabled={!isOwner}
+                  disabled={!canEditName}
                   onChange={(e) =>
                     setItem({
                       ...item,

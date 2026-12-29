@@ -1,11 +1,16 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Header from "../Header/Header";
-import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import "./MainLayout.css";
 
 function MainLayout() {
   const location = useLocation();
-  const isOwner = useAuthStore((state) => state.user?.role) === "Owner";
+  const canViewCredit = usePermissionStore((state) =>
+    state.can("viewCreditPurchases"),
+  );
+  const canViewReports = usePermissionStore((state) =>
+    state.can("viewReports"),
+  );
 
   let pageTitle = "TK ProcurePoint";
   switch (location.pathname) {
@@ -23,6 +28,9 @@ function MainLayout() {
       break;
     case "/suppliers":
       pageTitle = "Suppliers";
+      break;
+    case "/credit-purchases":
+      pageTitle = "Credit Purchases";
       break;
     case "/purchase-history":
       pageTitle = "Purchase History";
@@ -77,12 +85,19 @@ function MainLayout() {
           <NavTab image="draft-bills" page="Draft Bills" route="/draft-bills" />
           <NavTab image="items" page="Items" route="/items" />
           <NavTab image="suppliers" page="Suppliers" route="/suppliers" />
+          {canViewCredit && (
+            <NavTab
+              image="credit-purchases"
+              page="Credit Purchases"
+              route="/credit-purchases"
+            />
+          )}
           <NavTab
             image="purchase-history"
             page="Purchase History"
             route="/purchase-history"
           />
-          {isOwner && (
+          {canViewReports && (
             <NavTab image="reports" page="Reports" route="/reports" />
           )}
           <NavTab

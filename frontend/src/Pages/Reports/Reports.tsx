@@ -6,6 +6,8 @@ import {
     ArrowDownRight,
     ArrowUpRight,
     BarChart3,
+    CheckCircle2,
+    Clock,
     Download,
     ExternalLink,
     FileText,
@@ -23,7 +25,7 @@ import DateRangePicker, {
     type DateRangeValue,
 } from "../../Components/DateRangePicker/DateRangePicker";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
-import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import { useSupplierStore } from "../../stores/supplierStore";
 import { usePurchaseHistoryStore } from "../../stores/purchaseHistoryStore";
 import {
@@ -331,8 +333,7 @@ function SupplierDonutChart({
 
 function Reports() {
     const navigate = useNavigate();
-    const userRole = useAuthStore((state) => state.user?.role) ?? "Cashier";
-    const isOwner = userRole === "Owner";
+    const isOwner = usePermissionStore((state) => state.can("viewReports"));
     const suppliers = useSupplierStore((state) => state.suppliers);
 
     const [preset, setPreset] = useState<PresetKey>("last30");
@@ -715,6 +716,57 @@ function Reports() {
                                     {report.kpis.totalQuantity.toFixed(1)}
                                 </div>
                                 <DeltaBadge pct={report.kpis.qtyChangePct} />
+                            </div>
+
+                            <div className="reports-kpi-card reports-kpi-card--teal">
+                                <div className="reports-kpi-top">
+                                    <span className="reports-kpi-label">
+                                        Credit Bills Settled
+                                    </span>
+                                    <span className="reports-kpi-icon reports-kpi-icon--teal">
+                                        <CheckCircle2 size={16} />
+                                    </span>
+                                </div>
+                                <div className="reports-kpi-value mono">
+                                    {report.kpis.creditBillsSettledCount ?? 0}
+                                </div>
+                                <div className="reports-kpi-sub mono">
+                                    LKR{" "}
+                                    {formatPrice(
+                                        report.kpis.creditBillsSettledSpend ??
+                                            0,
+                                    )}
+                                </div>
+                                <DeltaBadge
+                                    pct={
+                                        report.kpis
+                                            .creditSettledCountChangePct ?? 0
+                                    }
+                                />
+                            </div>
+
+                            <div className="reports-kpi-card reports-kpi-card--amber">
+                                <div className="reports-kpi-top">
+                                    <span className="reports-kpi-label">
+                                        Unpaid Credit Total
+                                    </span>
+                                    <span className="reports-kpi-icon reports-kpi-icon--amber">
+                                        <Clock size={16} />
+                                    </span>
+                                </div>
+                                <div className="reports-kpi-value mono">
+                                    <span className="reports-kpi-unit">LKR</span>
+                                    {formatPrice(
+                                        report.kpis.unpaidCreditTotal ?? 0,
+                                    )}
+                                </div>
+                                <div className="reports-kpi-sub">
+                                    {report.kpis.unpaidCreditCount ?? 0}{" "}
+                                    {(report.kpis.unpaidCreditCount ?? 0) === 1
+                                        ? "unpaid bill"
+                                        : "unpaid bills"}{" "}
+                                    pending
+                                </div>
                             </div>
                         </div>
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/authStore";
 import { useItemStore } from "../../stores/itemStore";
@@ -16,6 +16,7 @@ function Login() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const passwordInputRef = useRef<HTMLInputElement>(null);
 
     if (token && user) {
         return <Navigate to="/" replace />;
@@ -73,16 +74,24 @@ function Login() {
                                 id="login-username"
                                 type="text"
                                 autoComplete="username"
+                                autoFocus
                                 placeholder="Enter username"
                                 value={username}
                                 disabled={submitting}
                                 onChange={(e) => setUsername(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        passwordInputRef.current?.focus();
+                                    }
+                                }}
                             />
                         </div>
 
                         <div className="login-field">
                             <label htmlFor="login-password">Password</label>
                             <input
+                                ref={passwordInputRef}
                                 id="login-password"
                                 type="password"
                                 autoComplete="current-password"

@@ -3,6 +3,8 @@ const Counter = require("../models/counter.model");
 const Item = require("../models/item.model");
 const User = require("../models/user.model");
 const DailyPriceLog = require("../models/dailyPriceLog.model");
+const RolePermission = require("../models/rolePermission.model");
+const { hasPermission } = require("../services/permissionService");
 
 function getFallbackLocalDateStr() {
     const now = new Date();
@@ -192,13 +194,25 @@ async function updateSingleItembyId(req, res) {
         const isMinMaxChanged = isMinChanged || isMaxChanged;
 
         const currentRole = req.user?.role;
+        const canEditName = await hasPermission(currentRole, "editItemName");
+        const canEditLimitsDirect = await hasPermission(
+            currentRole,
+            "editItemLimitsDirect",
+        );
+        const canEditPriceDirect = await hasPermission(
+            currentRole,
+            "editItemUnitPriceDirect",
+        );
 
-        if (currentRole !== "Owner" && isNameChanged) {
+        if (!canEditName && isNameChanged) {
             return res.status(403).json({
                 success: false,
-                message: "Only an Owner can edit an item's name.",
+                message: "You do not have permission to edit an item's name.",
             });
         }
+
+        const needsLimitAuth = isMinMaxChanged && !canEditLimitsDirect;
+        const needsPriceAuth = !isMinMaxChanged && !canEditPriceDirect;
 
         if (currentRole === "Owner") {
             if (!authPassword) {
@@ -218,44 +232,11 @@ async function updateSingleItembyId(req, res) {
                     message: "Invalid Owner password.",
                 });
             }
-        } else if (currentRole === "Manager") {
-            if (isMinMaxChanged) {
-                if (!authUsername || !authPassword) {
-                    return res.status(401).json({
-                        success: false,
-                        message:
-                            "Owner credentials are required to update Min or Max Unit Price.",
-                    });
-                }
-
-                const authUser = await User.findOne({
-                    username: String(authUsername).trim().toLowerCase(),
-                });
-
-                if (
-                    !authUser ||
-                    !(await authUser.matchPassword(String(authPassword)))
-                ) {
-                    return res.status(401).json({
-                        success: false,
-                        message: "Invalid Owner username or password.",
-                    });
-                }
-
-                if (authUser.role !== "Owner") {
-                    return res.status(403).json({
-                        success: false,
-                        message:
-                            "Access denied! Only an Owner can authorize updating Min or Max Unit Price.",
-                    });
-                }
-            }
-        } else {
-            // Cashier
-            const allowedRoles = isMinMaxChanged
-                ? ["Owner"]
-                : ["Manager", "Owner"];
-            const roleLabel = isMinMaxChanged ? "Owner" : "Manager or Owner";
+        } else if (needsLimitAuth || needsPriceAuth) {
+            const requiredPerm = needsLimitAuth
+                ? "editItemLimitsDirect"
+                : "editItemUnitPriceDirect";
+            const roleLabel = needsLimitAuth ? "Owner" : "Manager or Owner";
 
             if (!authUsername || !authPassword) {
                 return res.status(401).json({
@@ -265,7 +246,7 @@ async function updateSingleItembyId(req, res) {
             }
 
             const authUser = await User.findOne({
-                username: String(authUsername).trim(),
+                username: String(authUsername).trim().toLowerCase(),
             });
 
             if (
@@ -278,7 +259,7 @@ async function updateSingleItembyId(req, res) {
                 });
             }
 
-            if (!allowedRoles.includes(authUser.role)) {
+            if (!(await hasPermission(authUser.role, requiredPerm))) {
                 return res.status(403).json({
                     success: false,
                     message: `Access denied! Provided credentials do not belong to an authorized ${roleLabel}.`,
@@ -355,23 +336,27 @@ async function deleteSingleItemById(req, res) {
         const { id } = req.params;
         const { authUsername, authPassword } = req.body || {};
         const currentRole = req.user?.role;
+        const canDeleteDirect = await hasPermission(
+            currentRole,
+            "deleteItemDirect",
+        );
 
-        if (currentRole === "Owner") {
+        if (canDeleteDirect) {
             if (!authPassword) {
                 return res.status(401).json({
                     success: false,
-                    message: "Owner password is required to delete an item.",
+                    message: "Password is required to confirm deleting an item.",
                 });
             }
 
-            const ownerUser = await User.findById(req.user._id);
+            const selfUser = await User.findById(req.user._id);
             if (
-                !ownerUser ||
-                !(await ownerUser.matchPassword(String(authPassword)))
+                !selfUser ||
+                !(await selfUser.matchPassword(String(authPassword)))
             ) {
                 return res.status(401).json({
                     success: false,
-                    message: "Invalid Owner password.",
+                    message: "Invalid password.",
                 });
             }
         } else {
@@ -397,11 +382,11 @@ async function deleteSingleItemById(req, res) {
                 });
             }
 
-            if (ownerUser.role !== "Owner") {
+            if (!(await hasPermission(ownerUser.role, "deleteItemDirect"))) {
                 return res.status(403).json({
                     success: false,
                     message:
-                        "Access denied! Only an Owner can authorize deleting an item.",
+                        "Access denied! Only an authorized Owner can delete an item.",
                 });
             }
         }
@@ -492,10 +477,18 @@ async function bulkUpdateItemPrices(req, res) {
         }
 
         const currentRole = req.user?.role;
-        const isOwner = currentRole === "Owner";
+        const canEditPriceDirect = await hasPermission(
+            currentRole,
+            "editItemUnitPriceDirect",
+        );
+        const canEditLimitsDirect = await hasPermission(
+            currentRole,
+            "editItemLimitsDirect",
+        );
+        const isOwner = canEditLimitsDirect;
         let authorizingUser = req.user;
 
-        if (currentRole === "Cashier") {
+        if (!canEditPriceDirect) {
             if (!authUsername || !authPassword) {
                 return res.status(401).json({
                     success: false,
@@ -518,11 +511,13 @@ async function bulkUpdateItemPrices(req, res) {
                 });
             }
 
-            if (!["Manager", "Owner"].includes(authUser.role)) {
+            if (
+                !(await hasPermission(authUser.role, "editItemUnitPriceDirect"))
+            ) {
                 return res.status(403).json({
                     success: false,
                     message:
-                        "Access denied! Provided credentials do not belong to a Manager or Owner.",
+                        "Access denied! Provided credentials do not belong to an authorized Manager or Owner.",
                 });
             }
 
@@ -685,6 +680,50 @@ async function bulkUpdateItemPrices(req, res) {
     }
 }
 
+// UPDATE CREDIT-PURCHASABLE ITEMS CONFIG (Owner only)
+async function updateCreditConfig(req, res) {
+    try {
+        const { creditItemIds } = req.body || {};
+        if (!Array.isArray(creditItemIds)) {
+            return res.status(400).json({
+                success: false,
+                message: "creditItemIds must be an array.",
+            });
+        }
+
+        const validIds = creditItemIds
+            .map((id) => String(id).trim())
+            .filter((id) => mongoose.Types.ObjectId.isValid(id))
+            .map((id) => new mongoose.Types.ObjectId(id));
+
+        await Promise.all([
+            Item.updateMany(
+                { _id: { $in: validIds } },
+                { $set: { isCreditPurchasable: true } },
+            ),
+            Item.updateMany(
+                { _id: { $nin: validIds } },
+                { $set: { isCreditPurchasable: false } },
+            ),
+            RolePermission.findOneAndUpdate(
+                { key: "default" },
+                { $set: { creditItemsInitialized: true } },
+                { upsert: true },
+            ),
+        ]);
+
+        const refreshedItems = await Item.find().sort({ updatedAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            message: `Credit purchase items updated (${validIds.length} enabled).`,
+            data: refreshedItems,
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+}
+
 module.exports = {
     createSingleItem,
     getAllItems,
@@ -695,4 +734,5 @@ module.exports = {
     getDailyPriceStatus,
     markDailyPricesDone,
     bulkUpdateItemPrices,
+    updateCreditConfig,
 };

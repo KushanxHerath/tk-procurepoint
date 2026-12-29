@@ -1,6 +1,9 @@
 const crypto = require("crypto");
+const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+
+let activePdfWatcherProc = null;
 
 const CERTS_DIR = path.join(__dirname, "..", "certs");
 const CERT_PATH = path.join(CERTS_DIR, "qz-public-cert.pem");
@@ -231,8 +234,118 @@ function signQzPayload(req, res) {
     }
 }
 
+// POST /api/qz/prepare-pdf-filename
+// Pre-fills Windows' "Save Print Output As" dialog opened by "Microsoft Print to PDF"
+// with `${billId}-${isOriginal ? "original" : "duplicate"}.pdf`.
+function preparePdfSaveFilename(req, res) {
+    try {
+        const rawName = String(req.body?.fileName || "")
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+            .trim();
+
+        if (!rawName) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing fileName.",
+            });
+        }
+
+        const safeFileName = /\.pdf$/i.test(rawName)
+            ? rawName
+            : `${rawName}.pdf`;
+
+        const timeoutSec = Math.max(
+            5,
+            Math.min(45, Number(req.body?.timeoutSeconds) || 20),
+        );
+
+        if (process.platform === "win32") {
+            if (activePdfWatcherProc && !activePdfWatcherProc.killed) {
+                try {
+                    activePdfWatcherProc.kill();
+                } catch {
+                    // ignore
+                }
+                activePdfWatcherProc = null;
+            }
+
+            const escapedPsLiteral = safeFileName.replace(/'/g, "''");
+            const psScript = `
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$target = '${escapedPsLiteral}'
+$deadline = (Get-Date).AddSeconds(${timeoutSec})
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$dlgCond = New-Object System.Windows.Automation.AndCondition(
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, '#32770')),
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Save Print Output As'))
+)
+$editCond = New-Object System.Windows.Automation.AndCondition(
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, '1001'))
+)
+while ((Get-Date) -lt $deadline) {
+    $dlg = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $dlgCond)
+    if ($null -ne $dlg) {
+        $edit = $dlg.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCond)
+        if ($null -ne $edit) {
+            $vp = $null
+            if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+                $curr = [string]$vp.Current.Value
+                if ([string]::IsNullOrWhiteSpace($curr) -or $curr -eq '*.pdf') {
+                    $vp.SetValue($target)
+                    $edit.SetFocus()
+                }
+                break
+            }
+        }
+    }
+    Start-Sleep -Milliseconds 120
+}
+`.trim();
+
+            const encoded = Buffer.from(psScript, "utf16le").toString("base64");
+            const child = spawn(
+                "powershell.exe",
+                [
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-WindowStyle",
+                    "Hidden",
+                    "-EncodedCommand",
+                    encoded,
+                ],
+                {
+                    detached: false,
+                    stdio: "ignore",
+                    windowsHide: true,
+                },
+            );
+            child.unref();
+            activePdfWatcherProc = child;
+            child.on("exit", () => {
+                if (activePdfWatcherProc === child) {
+                    activePdfWatcherProc = null;
+                }
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            fileName: safeFileName,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
 module.exports = {
     getQzCertificate,
     signQzPayload,
+    preparePdfSaveFilename,
     ensureQzCredentials,
 };

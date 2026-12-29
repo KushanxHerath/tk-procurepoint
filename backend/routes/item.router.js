@@ -10,11 +10,21 @@ const {
   getDailyPriceStatus,
   markDailyPricesDone,
   bulkUpdateItemPrices,
+  updateCreditConfig,
 } = require("../controllers/item.controller");
 const { protect, authorize } = require("../middlewares/auth.middleware");
+const { requirePermission } = require("../services/permissionService");
 
 //CREATE
-router.post("/", protect, authorize("Owner"), createSingleItem);
+router.post("/", protect, requirePermission("addItem"), createSingleItem);
+
+//CREDIT ITEMS CONFIGURATION (Owner only)
+router.patch(
+  "/credit-config",
+  protect,
+  authorize("Owner"),
+  updateCreditConfig,
+);
 
 //DAILY PRICING STATUS & BULK PRICE UPDATES (must come before /:id routes)
 router.get(
@@ -26,7 +36,7 @@ router.get(
 router.post(
   "/daily-price-status/mark-done",
   protect,
-  authorize("Cashier", "Manager", "Owner"),
+  requirePermission("markDailyPricesDone"),
   markDailyPricesDone,
 );
 router.patch(

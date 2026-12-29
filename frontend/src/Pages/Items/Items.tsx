@@ -16,7 +16,7 @@ import {
 } from "../../utility/formatting";
 import { matchesItemPhoneticQuery } from "../../utility/sinhalaPhonetics";
 import { useItemStore } from "../../stores/itemStore";
-import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
 import EditButton from "../../Components/EditButton/EditButton";
 import DeleteButton from "../../Components/DeleteButton/DeleteButton";
@@ -33,9 +33,7 @@ function Items() {
 
   const items = useItemStore((state) => state.items);
   const loadItemsToStore = useItemStore((state) => state.loadItemsToStore);
-  const currentUserRole =
-    useAuthStore((state) => state.user?.role) ?? "Cashier";
-  const isOwner = currentUserRole === "Owner";
+  const isOwner = usePermissionStore((state) => state.can("addItem"));
 
   const columns: Column[] = [
     { colName: "No.", width: "65px", flex: 0, alignment: "al" },

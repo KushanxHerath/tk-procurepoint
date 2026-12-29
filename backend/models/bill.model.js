@@ -1,5 +1,46 @@
 const mongoose = require("mongoose");
 
+// Embedded Parametric Snapshot Schema (e.g., Rubber Latex)
+const parametricDataSchema = new mongoose.Schema(
+    {
+        parametricKey: {
+            type: String,
+            enum: ["RUBBER_LATEX"],
+            required: true,
+        },
+        grossWeight: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+        tareWeight: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+        latexMass: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+        metrolacReading: {
+            type: Number,
+            required: true,
+        },
+        drcFactor: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+        totalDryMass: {
+            type: Number,
+            required: true,
+            min: 0,
+        },
+    },
+    { _id: false },
+);
+
 // Bill Row Schema
 const billRowSchema = new mongoose.Schema(
     {
@@ -15,6 +56,12 @@ const billRowSchema = new mongoose.Schema(
             trim: true,
         },
 
+        itemType: {
+            type: String,
+            enum: ["Flat-Rate", "Parametric"],
+            default: "Flat-Rate",
+        },
+
         qty: {
             type: Number,
             required: true,
@@ -25,6 +72,11 @@ const billRowSchema = new mongoose.Schema(
             type: Number,
             required: true,
             min: 0,
+        },
+
+        parametricData: {
+            type: parametricDataSchema,
+            default: undefined,
         },
     },
     { _id: false },
@@ -62,6 +114,29 @@ const billSchema = new mongoose.Schema(
                 message: "A bill must contain at least one bill row.",
             },
         },
+
+        purchaseType: {
+            type: String,
+            enum: ["Cash", "Credit"],
+            default: "Cash",
+        },
+
+        issuedAt: {
+            type: Date,
+            default: null,
+        },
+
+        settledBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
+        settledByName: {
+            type: String,
+            default: "",
+            trim: true,
+        },
     },
     {
         timestamps: true,
@@ -71,7 +146,9 @@ const billSchema = new mongoose.Schema(
 billSchema.index({ createdAt: -1 });
 billSchema.index({ supplier_id: 1, createdAt: -1 });
 billSchema.index({ supplierName: 1 });
+billSchema.index({ purchaseType: 1, createdAt: -1 });
 
 const Bill = mongoose.model("Bill", billSchema);
 
+Bill.billRowSchema = billRowSchema;
 module.exports = Bill;

@@ -1,17 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Select, { type SelectInstance } from "react-select";
-import { X } from "lucide-react";
+import { Droplets, X } from "lucide-react";
 import "./BillRow.css";
 import type { Item } from "../../../types/types";
+import type {
+    PurchaseType,
+    RubberLatexParametricData,
+} from "../../../types/billTypes";
 import {
     floorToTwoDecimals,
     formatFlooredQty,
     formatPrice,
     formatRowNumber,
+    parsePriceInput,
     roundToTwoDecimals,
+    stripPriceCommas,
 } from "../../../utility/formatting";
 import { createUnifiedSelectStyles } from "../../../utility/selectStyles";
 import { matchesItemPhoneticQuery } from "../../../utility/sinhalaPhonetics";
+import { isRubberLatexItem } from "../../../utility/rubberLatex";
+import { showErrorToast } from "../../../stores/toastStore";
 import {
     generateEmptyBillRow,
     useBillStore,
@@ -22,6 +30,7 @@ export interface ItemOption {
     label: string;
     name: string;
     unitPrice: number;
+    isCreditPurchasable: boolean;
 }
 
 interface BillRowProps {
@@ -29,11 +38,22 @@ interface BillRowProps {
     item_id: string;
     qty: number;
     billedUPrice: number;
+    parametricData?: RubberLatexParametricData;
+    purchaseType?: PurchaseType;
     items: Item[];
     saveValidationTriggered?: boolean;
     registerItemSelectRef?: (
         rowNo: number,
         instance: SelectInstance<ItemOption, false> | null,
+    ) => void;
+    registerPriceInputRef?: (
+        rowNo: number,
+        input: HTMLInputElement | null,
+    ) => void;
+    onOpenLatexModal?: (
+        rowNo: number,
+        item: Item,
+        existing?: RubberLatexParametricData,
     ) => void;
     onAdvanceToNextRow?: (currentRowNo: number) => void;
 }
@@ -51,8 +71,12 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
         item_id,
         qty,
         billedUPrice,
+        parametricData,
+        purchaseType = "Cash",
         items,
         registerItemSelectRef,
+        registerPriceInputRef,
+        onOpenLatexModal,
         onAdvanceToNextRow,
     } = props;
 
@@ -88,6 +112,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                 label: item.name,
                 name: item.name,
                 unitPrice: item.unitPrice,
+                isCreditPurchasable: Boolean(item.isCreditPurchasable),
             }));
     }, [items]);
 
@@ -102,8 +127,29 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
     }, [item_id, itemOptions]);
 
     // Check price range limits and 0.00 values
+    const isLatex = isRubberLatexItem(selectedItem);
+    const hasSavedLatexWeights =
+        isLatex &&
+        parametricData?.parametricKey === "RUBBER_LATEX" &&
+        parametricData.grossWeight > 0;
+    const isTarePending =
+        hasSavedLatexWeights &&
+        (parametricData!.tareWeight === null ||
+            parametricData!.tareWeight === undefined);
+    const hasCompleteLatexData =
+        hasSavedLatexWeights &&
+        !isTarePending &&
+        parametricData!.metrolacReading !== null &&
+        parametricData!.drcFactor !== null &&
+        parametricData!.totalDryMass > 0;
+    const effectiveQty = isLatex
+        ? hasCompleteLatexData
+            ? floorToTwoDecimals(parametricData!.totalDryMass)
+            : 0
+        : floorToTwoDecimals(qty);
+
     const roundedPrice = roundToTwoDecimals(billedUPrice);
-    const flooredQty = floorToTwoDecimals(qty);
+    const flooredQty = effectiveQty;
 
     const hasMinLimit =
         selectedItem !== undefined &&
@@ -120,7 +166,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             (hasMaxLimit && roundedPrice > selectedItem!.maxUnitPrice!));
 
     // Having 0.00 value for qty or billedUPrice always applies danger styles
-    const isQtyInvalid = flooredQty <= 0;
+    const isQtyInvalid = isLatex ? !hasCompleteLatexData : flooredQty <= 0;
     const isPriceInvalid = roundedPrice <= 0 || isOutOfPriceRange;
 
     const priceTooltip = useMemo(() => {
@@ -134,21 +180,44 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
     function handleSelectItem(option: ItemOption | null) {
         if (!option) return;
 
+        const matchedItem = items.find((it) => it._id === option.value);
+
+        // Enforce credit-purchasable item restriction in Credit mode
+        if (purchaseType === "Credit" && !matchedItem?.isCreditPurchasable) {
+            showErrorToast("This item cannot be purchased on credit");
+            return;
+        }
+
+        const selectingLatex = isRubberLatexItem(matchedItem);
         const nextPrice = roundToTwoDecimals(option.unitPrice);
         setPriceText(formatPrice(nextPrice));
 
         useBillStore.setState((state) => {
-            const updatedRows = state.bill.billRows.map((billRow, index) =>
-                index === rowNo - 1
-                    ? {
-                          ...billRow,
-                          item_id: option.value,
-                          itemName: option.name,
-                          billedUPrice: nextPrice,
-                          qty: floorToTwoDecimals(billRow.qty),
-                      }
-                    : billRow,
-            );
+            const updatedRows = state.bill.billRows.map((billRow, index) => {
+                if (index !== rowNo - 1) return billRow;
+
+                if (selectingLatex) {
+                    return {
+                        ...billRow,
+                        item_id: option.value,
+                        itemName: option.name,
+                        itemType: "Parametric" as const,
+                        billedUPrice: nextPrice,
+                        qty: 0,
+                        parametricData: undefined,
+                    };
+                }
+
+                return {
+                    ...billRow,
+                    item_id: option.value,
+                    itemName: option.name,
+                    itemType: "Flat-Rate" as const,
+                    billedUPrice: nextPrice,
+                    qty: billRow.qty > 0 ? floorToTwoDecimals(billRow.qty) : 1,
+                    parametricData: undefined,
+                };
+            });
 
             const lastRow = updatedRows[updatedRows.length - 1];
             const shouldAppendEmpty = Boolean(lastRow && lastRow.item_id);
@@ -163,7 +232,15 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             };
         });
 
-        // Keyboard layout: After selecting an item, focus immediately moves to Qty of this row
+        if (selectingLatex && matchedItem) {
+            // Immediately open the Rubber Latex parameter form
+            setTimeout(() => {
+                onOpenLatexModal?.(rowNo, matchedItem, undefined);
+            }, 0);
+            return;
+        }
+
+        // Keyboard layout: After selecting a flat-rate item, focus immediately moves to Qty of this row
         setTimeout(() => {
             qtyInputRef.current?.focus();
             qtyInputRef.current?.select();
@@ -206,7 +283,7 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
     }
 
     function handlePriceChange(e: React.ChangeEvent<HTMLInputElement>) {
-        const raw = e.target.value;
+        const raw = stripPriceCommas(e.target.value);
         if (raw !== "" && !/^\d*\.?\d*$/.test(raw)) return;
         setPriceText(raw);
 
@@ -225,7 +302,8 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
 
     function commitPrice() {
         priceFocusedRef.current = false;
-        const rounded = roundToTwoDecimals(Number(priceText));
+        const parsed = parsePriceInput(priceText);
+        const rounded = roundToTwoDecimals(Number.isFinite(parsed) ? parsed : 0);
         setPriceText(formatPrice(rounded));
 
         useBillStore.setState((state) => ({
@@ -269,66 +347,197 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
             </div>
 
             <div className="row al" style={{ flexGrow: 1 }}>
-                <div className="bill-row-select-wrap">
-                    <Select<ItemOption, false>
-                        ref={(instance) =>
-                            registerItemSelectRef?.(rowNo, instance)
-                        }
-                        styles={itemSelectStyles}
-                        options={itemOptions}
-                        value={selectedItemOption}
-                        isClearable={false}
-                        openMenuOnFocus
-                        placeholder="-- Select Item --"
-                        noOptionsMessage={() => "No matching item"}
-                        menuPortalTarget={document.body}
-                        menuPosition="fixed"
-                        onChange={handleSelectItem}
-                        filterOption={(candidate, rawInput) =>
-                            matchesItemPhoneticQuery(
-                                candidate.data.name,
-                                rawInput,
-                            )
-                        }
-                    />
+                <div className="bill-row-item-cell">
+                    <div className="bill-row-select-wrap" style={{ paddingRight: 0 }}>
+                        <Select<ItemOption, false>
+                            ref={(instance) =>
+                                registerItemSelectRef?.(rowNo, instance)
+                            }
+                            styles={itemSelectStyles}
+                            options={itemOptions}
+                            value={selectedItemOption}
+                            isClearable={false}
+                            openMenuOnFocus
+                            placeholder="-- Select Item --"
+                            noOptionsMessage={() => "No matching item"}
+                            menuPortalTarget={document.body}
+                            menuPosition="fixed"
+                            onChange={handleSelectItem}
+                            filterOption={(candidate, rawInput) =>
+                                matchesItemPhoneticQuery(
+                                    candidate.data.name,
+                                    rawInput,
+                                )
+                            }
+                            formatOptionLabel={(option, meta) => {
+                                const showCashOnly =
+                                    meta.context === "menu" &&
+                                    purchaseType === "Credit" &&
+                                    !option.isCreditPurchasable;
+                                return (
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "space-between",
+                                            gap: "8px",
+                                        }}
+                                    >
+                                        <span style={{ fontWeight: 500 }}>
+                                            {option.name}
+                                        </span>
+                                        {showCashOnly && (
+                                            <span
+                                                style={{
+                                                    fontSize: "11px",
+                                                    fontWeight: 600,
+                                                    color: "#8b7d75",
+                                                    backgroundColor: "#f3ece4",
+                                                    padding: "1px 6px",
+                                                    borderRadius: "4px",
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                (Cash Only)
+                                            </span>
+                                        )}
+                                    </div>
+                                );
+                            }}
+                        />
+                    </div>
+
+                    {isLatex && selectedItem && (
+                        hasSavedLatexWeights && parametricData ? (
+                            <div className="bill-row-latex-summary">
+                                <Droplets size={13} color="#fd6100" />
+                                <span className="mono">
+                                    Gross: {formatFlooredQty(parametricData.grossWeight)} kg
+                                    {" • "}
+                                    {parametricData.tareWeight !== null
+                                        ? `Tare: ${formatFlooredQty(parametricData.tareWeight)} kg • Latex: ${formatFlooredQty(parametricData.latexMass)} kg`
+                                        : "Tare: Pending • Latex: —"}
+                                    {" • "}
+                                    {parametricData.metrolacReading !== null &&
+                                    parametricData.drcFactor !== null
+                                        ? `Metrolac: ${parametricData.metrolacReading} (DRC ${parametricData.drcFactor.toFixed(2)})`
+                                        : "Metrolac: Pending"}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="bill-row-latex-edit-btn"
+                                    onClick={() =>
+                                        onOpenLatexModal?.(
+                                            rowNo,
+                                            selectedItem,
+                                            parametricData,
+                                        )
+                                    }
+                                >
+                                    Edit
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                className="bill-row-latex-enter-btn"
+                                onClick={() =>
+                                    onOpenLatexModal?.(
+                                        rowNo,
+                                        selectedItem,
+                                        parametricData,
+                                    )
+                                }
+                            >
+                                <Droplets size={13} />
+                                <span>Enter Latex Parameters</span>
+                            </button>
+                        )
+                    )}
                 </div>
             </div>
 
             <div className="row ac" style={{ flexGrow: 0, width: "150px" }}>
                 {item_id ? (
-                    <span
-                        className={`bill-row-tooltip-wrap${isQtyInvalid ? " bill-row-tooltip-wrap--invalid" : ""}`}
-                        data-tooltip-text={
-                            isQtyInvalid
-                                ? "Quantity can not be 0.00"
-                                : undefined
-                        }
-                    >
-                        <input
-                            ref={qtyInputRef}
-                            className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
-                            type="text"
-                            inputMode="decimal"
-                            value={qtyText}
-                            data-row={rowNo}
-                            onFocus={(e) => {
-                                qtyFocusedRef.current = true;
-                                e.currentTarget.select();
-                            }}
-                            onClick={(e) => e.currentTarget.select()}
-                            onMouseUp={(e) => e.preventDefault()}
-                            onChange={handleQtyChange}
-                            onBlur={commitQty}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    commitQty();
-                                    priceInputRef.current?.focus();
-                                    priceInputRef.current?.select();
+                    isLatex && selectedItem ? (
+                        <span
+                            className={`bill-row-tooltip-wrap ${
+                                isQtyInvalid
+                                    ? "bill-row-tooltip-wrap--invalid"
+                                    : "bill-row-tooltip-wrap--valid"
+                            }`}
+                            data-tooltip-text={
+                                isTarePending
+                                    ? "Tare Weight required — click to enter"
+                                    : hasSavedLatexWeights &&
+                                        !hasCompleteLatexData
+                                      ? "Metrolac Reading pending — click to enter"
+                                      : isQtyInvalid
+                                        ? "Click to enter Rubber Latex parameters"
+                                        : "Dry Mass (kg) — click to edit parameters"
+                            }
+                        >
+                            <input
+                                ref={qtyInputRef}
+                                className={`bill-row-input bill-row-input--latex mono${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
+                                type="text"
+                                readOnly
+                                value={formatFlooredQty(flooredQty)}
+                                data-row={rowNo}
+                                onClick={() =>
+                                    onOpenLatexModal?.(
+                                        rowNo,
+                                        selectedItem,
+                                        parametricData,
+                                    )
                                 }
-                            }}
-                        />
-                    </span>
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        onOpenLatexModal?.(
+                                            rowNo,
+                                            selectedItem,
+                                            parametricData,
+                                        );
+                                    }
+                                }}
+                            />
+                        </span>
+                    ) : (
+                        <span
+                            className={`bill-row-tooltip-wrap${isQtyInvalid ? " bill-row-tooltip-wrap--invalid" : ""}`}
+                            data-tooltip-text={
+                                isQtyInvalid
+                                    ? "Quantity can not be 0.00"
+                                    : undefined
+                            }
+                        >
+                            <input
+                                ref={qtyInputRef}
+                                className={`bill-row-input${isQtyInvalid ? " bill-row-input--invalid" : ""}`}
+                                type="text"
+                                inputMode="decimal"
+                                value={qtyText}
+                                data-row={rowNo}
+                                onFocus={(e) => {
+                                    qtyFocusedRef.current = true;
+                                    e.currentTarget.select();
+                                }}
+                                onClick={(e) => e.currentTarget.select()}
+                                onMouseUp={(e) => e.preventDefault()}
+                                onChange={handleQtyChange}
+                                onBlur={commitQty}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        commitQty();
+                                        priceInputRef.current?.focus();
+                                        priceInputRef.current?.select();
+                                    }
+                                }}
+                            />
+                        </span>
+                    )
                 ) : null}
             </div>
 
@@ -343,7 +552,10 @@ const BillRow = React.memo(function BillRow(props: BillRowProps) {
                         data-tooltip-text={priceTooltip}
                     >
                         <input
-                            ref={priceInputRef}
+                            ref={(el) => {
+                                priceInputRef.current = el;
+                                registerPriceInputRef?.(rowNo, el);
+                            }}
                             className={`bill-row-input${isPriceInvalid ? " bill-row-input--invalid" : ""}`}
                             type="text"
                             inputMode="decimal"

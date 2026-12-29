@@ -12,8 +12,14 @@ const transactionRouter = require("./routes/transaction.router");
 const userRouter = require("./routes/user.router");
 const supplierRouter = require("./routes/supplier.router");
 const billRouter = require("./routes/bill.router");
+const creditBillRouter = require("./routes/creditBill.router");
+const configRouter = require("./routes/config.router");
 const qzRouter = require("./routes/qz.router");
 const reportRouter = require("./routes/report.router");
+const { ensureParametricItemsSeeded } = require("./constants/parametricItems");
+const {
+    ensurePermissionsAndCreditItemsSeeded,
+} = require("./services/permissionService");
 
 app.use(helmet());
 app.use(cors());
@@ -25,6 +31,8 @@ app.use("/api/transactions", transactionRouter);
 app.use("/api/users", userRouter);
 app.use("/api/suppliers", supplierRouter);
 app.use("/api/bills", billRouter);
+app.use("/api/credit-bills", creditBillRouter);
+app.use("/api/config", configRouter);
 app.use("/api/qz", qzRouter);
 app.use("/api/reports", reportRouter);
 
@@ -35,6 +43,9 @@ async function startServer() {
         await mongoose.connect(process.env.MONGO_URI);
 
         console.log("MongoDB connected successfully");
+
+        await ensureParametricItemsSeeded();
+        await ensurePermissionsAndCreditItemsSeeded();
 
         app.listen(PORT, () => {
             console.log(`Server listening on port ${PORT}`);

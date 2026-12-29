@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
-import { Eye } from "lucide-react";
+import { Eye, Lock, ShieldCheck } from "lucide-react";
 import DateRangePicker from "../../Components/DateRangePicker/DateRangePicker";
 import RefreshButton from "../../Components/RefreshButton/RefreshButton";
 import {
     TableHeader,
     type Column,
 } from "../../Components/TableHeader/TableHeader";
+import OwnerAuthViewModal from "../../Modals/OwnerAuthViewModal/OwnerAuthViewModal";
+import { useAuthStore } from "../../stores/authStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import { useSupplierStore } from "../../stores/supplierStore";
 import { useItemStore } from "../../stores/itemStore";
+import { showSuccessToast } from "../../stores/toastStore";
 import {
     areDateRangesEqual,
     usePurchaseHistoryStore,
@@ -122,8 +126,17 @@ function buildPaginationItems(
 }
 
 function PurchaseHistory() {
+    const authUser = useAuthStore((state) => state.user);
+    const isOwner = usePermissionStore((state) =>
+        state.can("viewPurchaseHistoryDirect"),
+    );
+    const canUseAuthView = usePermissionStore((state) =>
+        state.can("useAuthorizedPurchaseHistory"),
+    );
     const suppliers = useSupplierStore((state) => state.suppliers);
     const items = useItemStore((state) => state.items);
+
+    const [showAuthModal, setShowAuthModal] = useState(false);
 
     const draftSupplierId = usePurchaseHistoryStore(
         (state) => state.draftSupplierId,
@@ -144,7 +157,17 @@ function PurchaseHistory() {
     const totalCount = usePurchaseHistoryStore((state) => state.totalCount);
     const status = usePurchaseHistoryStore((state) => state.status);
     const error = usePurchaseHistoryStore((state) => state.error);
+    const ownerAuth = usePurchaseHistoryStore((state) => state.ownerAuth);
 
+    const syncOwnerAuth = usePurchaseHistoryStore(
+        (state) => state.syncOwnerAuth,
+    );
+    const grantOwnerAuth = usePurchaseHistoryStore(
+        (state) => state.grantOwnerAuth,
+    );
+    const revokeOwnerAuth = usePurchaseHistoryStore(
+        (state) => state.revokeOwnerAuth,
+    );
     const setDraftSupplierId = usePurchaseHistoryStore(
         (state) => state.setDraftSupplierId,
     );
@@ -156,7 +179,9 @@ function PurchaseHistory() {
     const setPage = usePurchaseHistoryStore((state) => state.setPage);
     const fetchBills = usePurchaseHistoryStore((state) => state.fetchBills);
 
+    const canViewHistory = isOwner || Boolean(ownerAuth);
     const isLoading = status === "loading";
+    const controlsDisabled = isLoading || !canViewHistory;
     const totalPages = Math.max(1, Math.ceil(totalCount / limit));
 
     const isFilterDirty = useMemo(() => {
@@ -166,10 +191,17 @@ function PurchaseHistory() {
         );
     }, [draftSupplierId, appliedSupplierId, draftDateRange, appliedDateRange]);
 
-    // Fetch once on first visit; global store keeps state when navigating away and back
+    // Sync cached Owner view authorization with logged-in user
     useEffect(() => {
-        fetchBills(false);
-    }, [fetchBills]);
+        syncOwnerAuth(authUser?.id ?? null, isOwner);
+    }, [authUser?.id, isOwner, syncOwnerAuth]);
+
+    // Fetch once on first authorized visit; global store keeps state when navigating away and back
+    useEffect(() => {
+        if (canViewHistory) {
+            fetchBills(false);
+        }
+    }, [canViewHistory, fetchBills]);
 
     // Build supplier options including Unknown supplier if not already present
     const supplierOptions = useMemo<SupplierOption[]>(() => {
@@ -256,6 +288,19 @@ function PurchaseHistory() {
 
     return (
         <div className="ph-page">
+            {showAuthModal && authUser?.id && (
+                <OwnerAuthViewModal
+                    onClose={() => setShowAuthModal(false)}
+                    onAuthorized={async (data) => {
+                        setShowAuthModal(false);
+                        await grantOwnerAuth(authUser.id, data);
+                        showSuccessToast(
+                            `Purchase History unlocked by ${data.authorizedByName}.`,
+                        );
+                    }}
+                />
+            )}
+
             {/* Top Line: Filters & Sorting */}
             <div className="ph-toolbar">
                 <div className="ph-filters-group">
@@ -266,7 +311,7 @@ function PurchaseHistory() {
                             options={supplierOptions}
                             value={selectedSupplierOption}
                             isClearable
-                            isDisabled={isLoading}
+                            isDisabled={controlsDisabled}
                             placeholder="All Suppliers"
                             noOptionsMessage={() => "No matching supplier"}
                             onChange={(option) =>
@@ -311,14 +356,14 @@ function PurchaseHistory() {
                         <DateRangePicker
                             value={draftDateRange}
                             onChange={setDraftDateRange}
-                            disabled={isLoading}
+                            disabled={controlsDisabled}
                         />
                     </div>
 
                     <button
                         type="button"
                         className="btn orng ph-apply-btn"
-                        disabled={!isFilterDirty || isLoading}
+                        disabled={!isFilterDirty || controlsDisabled}
                         onClick={applyFilters}
                     >
                         {isLoading && isFilterDirty
@@ -328,6 +373,36 @@ function PurchaseHistory() {
                 </div>
 
                 <div className="ph-sort-group">
+                    {!isOwner && !ownerAuth && canUseAuthView && (
+                        <button
+                            type="button"
+                            className="btn ph-auth-btn ph-auth-toolbar-btn"
+                            onClick={() => setShowAuthModal(true)}
+                        >
+                            <ShieldCheck size={16} />
+                            <span>Authorized View</span>
+                        </button>
+                    )}
+
+                    {!isOwner && ownerAuth && (
+                        <>
+                            <span className="ph-auth-badge">
+                                <ShieldCheck size={14} />
+                                <span>
+                                    Authorized by {ownerAuth.authorizedByName}
+                                </span>
+                            </span>
+                            <button
+                                type="button"
+                                className="btn bo ph-lock-btn"
+                                onClick={revokeOwnerAuth}
+                            >
+                                <Lock size={14} />
+                                <span>Lock View</span>
+                            </button>
+                        </>
+                    )}
+
                     <div className="ph-control-item">
                         <span className="ph-label">Sort by:</span>
                         <Select<SortOptionItem, false>
@@ -336,7 +411,7 @@ function PurchaseHistory() {
                             value={selectedSortOption}
                             isSearchable={false}
                             isClearable={false}
-                            isDisabled={isLoading}
+                            isDisabled={controlsDisabled}
                             onChange={(option) => {
                                 if (option) {
                                     setSort(option.value);
@@ -347,9 +422,9 @@ function PurchaseHistory() {
 
                     <div className="ph-refresh-wrap">
                         <RefreshButton
-                            disabled={isLoading}
+                            disabled={controlsDisabled}
                             onClickHandler={() => {
-                                if (!isLoading) {
+                                if (!controlsDisabled) {
                                     fetchBills(true);
                                 }
                             }}
@@ -363,7 +438,31 @@ function PurchaseHistory() {
                 <TableHeader columns={TABLE_COLUMNS} />
 
                 <div className="ph-table-body">
-                    {isLoading ? (
+                    {!canViewHistory ? (
+                        <div className="ph-locked-box">
+                            <div className="ph-locked-icon">
+                                <Lock size={26} />
+                            </div>
+                            <h3 className="ph-locked-title">
+                                Purchase History is restricted to Owners.
+                            </h3>
+                            <p className="ph-locked-desc">
+                                {canUseAuthView
+                                    ? "Use Authorized View with Owner credentials to access purchase records."
+                                    : "Your role does not currently have access to Purchase History."}
+                            </p>
+                            {canUseAuthView && (
+                                <button
+                                    type="button"
+                                    className="btn ph-auth-btn ph-auth-toolbar-btn"
+                                    onClick={() => setShowAuthModal(true)}
+                                >
+                                    <ShieldCheck size={16} />
+                                    <span>Authorized View</span>
+                                </button>
+                            )}
+                        </div>
+                    ) : isLoading ? (
                         <div className="ph-state-box" role="status">
                             <div className="ph-spinner" />
                             <p className="ph-state-text">
@@ -415,7 +514,7 @@ function PurchaseHistory() {
                                     </div>
 
                                     <div
-                                        className={`ph-cell mono ${TABLE_COLUMNS[1].alignment}`}
+                                        className={`ph-cell mono bill-id-text ${TABLE_COLUMNS[1].alignment}`}
                                         style={{
                                             width: TABLE_COLUMNS[1].width,
                                             flexGrow: TABLE_COLUMNS[1].flex,
@@ -506,7 +605,7 @@ function PurchaseHistory() {
                         <button
                             type="button"
                             className="ph-nav-btn"
-                            disabled={isLoading || page <= 1}
+                            disabled={controlsDisabled || page <= 1}
                             onClick={() => setPage(page - 1)}
                         >
                             Prev
@@ -525,7 +624,7 @@ function PurchaseHistory() {
                                     key={item}
                                     type="button"
                                     className={`ph-page-btn${item === page ? " active" : ""}`}
-                                    disabled={isLoading}
+                                    disabled={controlsDisabled}
                                     onClick={() => setPage(item)}
                                 >
                                     {item}
@@ -536,7 +635,7 @@ function PurchaseHistory() {
                         <button
                             type="button"
                             className="ph-nav-btn"
-                            disabled={isLoading || page >= totalPages}
+                            disabled={controlsDisabled || page >= totalPages}
                             onClick={() => setPage(page + 1)}
                         >
                             Next
@@ -551,7 +650,7 @@ function PurchaseHistory() {
                             aria-label="Go to page"
                             className="ph-goto-input"
                             value={pageInput}
-                            disabled={isLoading}
+                            disabled={controlsDisabled}
                             onFocus={() => {
                                 originPageRef.current = page;
                             }}

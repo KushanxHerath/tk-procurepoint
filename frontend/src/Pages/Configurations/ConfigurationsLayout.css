@@ -9,7 +9,7 @@
 .config-subnav {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background-color: #fffbf7;
     border: 1px solid #e6d8c9;
     border-radius: 8px;
@@ -17,6 +17,8 @@
     margin-bottom: 16px;
     flex-shrink: 0;
     width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
 }
 
 .config-subnav-link {

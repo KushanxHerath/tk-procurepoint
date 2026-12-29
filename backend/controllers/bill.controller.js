@@ -1,7 +1,17 @@
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const Bill = require("../models/bill.model");
+const CreditBill = require("../models/creditBill.model");
 const Supplier = require("../models/supplier.model");
 const Item = require("../models/item.model");
+const User = require("../models/user.model");
+const { hasPermission } = require("../services/permissionService");
+const {
+    RUBBER_LATEX_KEY,
+    computeRubberLatexMetrics,
+    floor2,
+    round2,
+} = require("../constants/parametricItems");
 
 /**
  * Parses a YYYY-MM-DD date string into a UTC Date corresponding to the start or end
@@ -70,13 +80,6 @@ async function createSingleBill(req, res) {
             });
         }
 
-        if (billRows.some((r) => !(Number(r.qty) > 0))) {
-            return res.status(400).json({
-                success: false,
-                message: "Quantity can not be 0.00.",
-            });
-        }
-
         if (billRows.some((r) => !(Number(r.billedUPrice) > 0))) {
             return res.status(400).json({
                 success: false,
@@ -89,37 +92,110 @@ async function createSingleBill(req, res) {
             .filter((id) => mongoose.Types.ObjectId.isValid(id));
 
         const itemsInDb = await Item.find({ _id: { $in: itemIds } })
-            .select("name minUnitPrice maxUnitPrice")
+            .select(
+                "name type parametricKey parametricConfig minUnitPrice maxUnitPrice",
+            )
             .lean();
         const itemMap = new Map(
             itemsInDb.map((item) => [String(item._id), item]),
         );
 
+        const processedRows = [];
+
         for (const row of billRows) {
             const dbItem = itemMap.get(String(row.item_id));
-            if (!dbItem) continue;
+            const price = round2(row.billedUPrice);
 
-            const price = Number(row.billedUPrice);
-            const hasMin =
-                typeof dbItem.minUnitPrice === "number" &&
-                Number.isFinite(dbItem.minUnitPrice);
-            const hasMax =
-                typeof dbItem.maxUnitPrice === "number" &&
-                Number.isFinite(dbItem.maxUnitPrice);
+            if (dbItem) {
+                const hasMin =
+                    typeof dbItem.minUnitPrice === "number" &&
+                    Number.isFinite(dbItem.minUnitPrice);
+                const hasMax =
+                    typeof dbItem.maxUnitPrice === "number" &&
+                    Number.isFinite(dbItem.maxUnitPrice);
+
+                if (
+                    (hasMin && price < dbItem.minUnitPrice) ||
+                    (hasMax && price > dbItem.maxUnitPrice)
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        message:
+                            "Billed Unit Prices can not be outside the allowed item price limits.",
+                    });
+                }
+            }
 
             if (
-                (hasMin && price < dbItem.minUnitPrice) ||
-                (hasMax && price > dbItem.maxUnitPrice)
+                dbItem?.type === "Parametric" &&
+                dbItem?.parametricKey === RUBBER_LATEX_KEY
             ) {
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Billed Unit Prices can not be outside the allowed item price limits.",
+                if (!row.parametricData) {
+                    return res.status(400).json({
+                        success: false,
+                        message:
+                            "Please enter Gross Weight, Tare Weight, and Metrolac Reading for Rubber Latex.",
+                    });
+                }
+
+                const metrics = computeRubberLatexMetrics(
+                    row.parametricData,
+                    dbItem.parametricConfig?.drcTable,
+                );
+
+                if (metrics.error) {
+                    return res.status(400).json({
+                        success: false,
+                        message: metrics.error,
+                    });
+                }
+
+                processedRows.push({
+                    item_id: row.item_id,
+                    itemName: row.itemName || dbItem.name,
+                    itemType: "Parametric",
+                    qty: metrics.totalDryMass,
+                    billedUPrice: price,
+                    parametricData: metrics,
+                });
+            } else {
+                const flooredQty = floor2(row.qty);
+                if (!(flooredQty > 0)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Quantity can not be 0.00.",
+                    });
+                }
+
+                processedRows.push({
+                    item_id: row.item_id,
+                    itemName: row.itemName || dbItem?.name || "",
+                    itemType: "Flat-Rate",
+                    qty: flooredQty,
+                    billedUPrice: price,
                 });
             }
         }
 
-        const newBill = await Bill.create({ ...req.body });
+        const [existingPaid, existingCredit] = await Promise.all([
+            Bill.findOne({ billId: req.body.billId }).select("_id").lean(),
+            CreditBill.findOne({ billId: req.body.billId }).select("_id").lean(),
+        ]);
+        if (existingPaid || existingCredit) {
+            return res.status(409).json({
+                success: false,
+                message: `Invoice ID "${req.body.billId}" already exists.`,
+            });
+        }
+
+        const newBill = await Bill.create({
+            billId: req.body.billId,
+            supplier_id: req.body.supplier_id,
+            supplierName: req.body.supplierName,
+            billRows: processedRows,
+            purchaseType: "Cash",
+            issuedAt: null,
+        });
 
         return res.status(201).json({
             success: true,
@@ -251,26 +327,84 @@ async function readSingleBillById(req, res) {
             ? { $or: [{ _id: id }, { billId: id }] }
             : { billId: id };
 
-        const bill = await Bill.findOne(query).lean();
+        let doc = await Bill.findOne(query).lean();
+        let isPaid = true;
 
-        if (!bill) {
-            return res
-                .status(404)
-                .json({ success: false, message: "Invoice not found." });
+        if (!doc) {
+            doc = await CreditBill.findOne(query).lean();
+            if (!doc) {
+                return res
+                    .status(404)
+                    .json({ success: false, message: "Invoice not found." });
+            }
+            isPaid = false;
+        }
+
+        // Dynamic access control depending on paid vs unpaid credit bill
+        const hasDirectHistory = await hasPermission(
+            req.user?.role,
+            "viewPurchaseHistoryDirect",
+        );
+        const canUseAuthView = await hasPermission(
+            req.user?.role,
+            "useAuthorizedPurchaseHistory",
+        );
+
+        let hasValidOwnerToken = false;
+        const viewToken = req.headers["x-owner-auth-token"];
+        if (viewToken) {
+            try {
+                const decoded = jwt.verify(
+                    String(viewToken),
+                    process.env.JWT_SECRET,
+                );
+                hasValidOwnerToken =
+                    decoded.purpose === "purchase_history_view" &&
+                    String(decoded.authorizedForId) === String(req.user?._id);
+            } catch {
+                hasValidOwnerToken = false;
+            }
+        }
+
+        if (isPaid) {
+            if (!hasDirectHistory && !(canUseAuthView && hasValidOwnerToken)) {
+                return res.status(403).json({
+                    success: false,
+                    message:
+                        "Access denied! Owner authorization is required to view this paid invoice.",
+                });
+            }
+        } else {
+            const canViewCredit = await hasPermission(
+                req.user?.role,
+                "viewCreditPurchases",
+            );
+            if (!canViewCredit && !hasDirectHistory && !hasValidOwnerToken) {
+                return res.status(403).json({
+                    success: false,
+                    message:
+                        "Access denied! You do not have permission to view credit purchases.",
+                });
+            }
         }
 
         const total =
             Math.round(
-                (bill.billRows || []).reduce(
+                (doc.billRows || []).reduce(
                     (sum, row) =>
-                        sum + (Number(row.qty) || 0) * (Number(row.billedUPrice) || 0),
+                        sum +
+                        (Number(row.qty) || 0) *
+                            (Number(row.billedUPrice) || 0),
                     0,
                 ) * 100,
             ) / 100;
 
         let supplierContactNo = "";
-        if (bill.supplier_id && mongoose.Types.ObjectId.isValid(bill.supplier_id)) {
-            const supplier = await Supplier.findById(bill.supplier_id)
+        if (
+            doc.supplier_id &&
+            mongoose.Types.ObjectId.isValid(doc.supplier_id)
+        ) {
+            const supplier = await Supplier.findById(doc.supplier_id)
                 .select("contactNo")
                 .lean();
             if (supplier && supplier.contactNo) {
@@ -278,13 +412,21 @@ async function readSingleBillById(req, res) {
             }
         }
 
+        const purchaseType = isPaid ? doc.purchaseType || "Cash" : "Credit";
+        const issuedAt = isPaid
+            ? doc.issuedAt || doc.createdAt
+            : doc.createdAt;
+
         res.status(200).json({
             success: true,
             message: "Invoice fetched succesfully.",
             data: {
-                ...bill,
+                ...doc,
                 total,
                 supplierContactNo,
+                purchaseType,
+                issuedAt,
+                isPaid,
             },
         });
     } catch (error) {
@@ -292,8 +434,80 @@ async function readSingleBillById(req, res) {
     }
 }
 
+// AUTHORIZE PURCHASE HISTORY VIEW (Owner credentials -> 30-min scoped token)
+async function authorizePurchaseHistoryView(req, res) {
+    try {
+        const { authUsername, authPassword } = req.body || {};
+
+        if (!authUsername || !authPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Owner username and password are required.",
+            });
+        }
+
+        const ownerUser = await User.findOne({
+            username: String(authUsername).trim().toLowerCase(),
+        });
+
+        if (
+            !ownerUser ||
+            !(await ownerUser.matchPassword(String(authPassword)))
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid Owner username or password.",
+            });
+        }
+
+        if (ownerUser.role !== "Owner") {
+            return res.status(403).json({
+                success: false,
+                message:
+                    "Access denied! Only an Owner can authorize viewing Purchase History.",
+            });
+        }
+
+        const authorizedByName =
+            `${ownerUser.firstName || ""} ${ownerUser.lastName || ""}`.trim() ||
+            ownerUser.username;
+
+        const expiresInSeconds = 30 * 60;
+        const expiresAt = new Date(
+            Date.now() + expiresInSeconds * 1000,
+        ).toISOString();
+
+        const viewAuthToken = jwt.sign(
+            {
+                purpose: "purchase_history_view",
+                authorizedById: ownerUser._id,
+                authorizedByName,
+                authorizedForId: req.user._id,
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: expiresInSeconds },
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Owner authorization granted.",
+            data: {
+                viewAuthToken,
+                authorizedByName,
+                expiresAt,
+            },
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
 module.exports = {
     createSingleBill,
     readMultipleBillsPaginated,
     readSingleBillById,
+    authorizePurchaseHistoryView,
 };

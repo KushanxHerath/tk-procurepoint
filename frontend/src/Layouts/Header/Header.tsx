@@ -91,7 +91,9 @@ function Header() {
         <div className="container-header">
             <div className="container-logo">
                 <div className="div-logo">
-                    <div className="logo" />
+                    <div className="logo">
+                        <img src="TK_Traders_Logo.svg" alt="" />
+                    </div>
                 </div>
                 <div className="div-company-name">TK ProcurePoint</div>
             </div>
@@ -105,11 +107,10 @@ function Header() {
                 >
                     <button
                         type="button"
-                        className={`qz-header-badge ${
-                            qzConnected
+                        className={`qz-header-badge ${qzConnected
                                 ? "qz-header-badge--ready"
                                 : "qz-header-badge--offline"
-                        }`}
+                            }`}
                         onClick={() =>
                             navigate("/configurations/printing-config")
                         }

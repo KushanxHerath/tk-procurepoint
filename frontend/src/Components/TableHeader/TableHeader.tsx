@@ -1,7 +1,8 @@
+import type React from "react";
 import "./TableHeader.css";
 
 export interface Column {
-  colName?: string;
+  colName?: React.ReactNode;
   colData?: string;
   width?: string;
   flex: number | string;

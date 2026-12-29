@@ -26,13 +26,13 @@ export function exportReportCsv(
     lines.push("HIGH-LEVEL KPI SUMMARY");
     lines.push("Metric,Current Period,Previous Period,Change (%)");
     lines.push(
-        `Total Procurement Spend (LKR),${report.kpis.totalSpend.toFixed(2)},${report.kpis.previous.totalSpend.toFixed(2)},${report.kpis.spendChangePct}%`,
+        `Total Procurement Spend (LKR),${csvEscape(formatPrice(report.kpis.totalSpend))},${csvEscape(formatPrice(report.kpis.previous.totalSpend))},${report.kpis.spendChangePct}%`,
     );
     lines.push(
         `Total Paid Bills,${report.kpis.totalBills},${report.kpis.previous.totalBills},${report.kpis.billsChangePct}%`,
     );
     lines.push(
-        `Average Bill Value (LKR),${report.kpis.averageOrderValue.toFixed(2)},${report.kpis.previous.averageOrderValue.toFixed(2)},${report.kpis.aovChangePct}%`,
+        `Average Bill Value (LKR),${csvEscape(formatPrice(report.kpis.averageOrderValue))},${csvEscape(formatPrice(report.kpis.previous.averageOrderValue))},${report.kpis.aovChangePct}%`,
     );
     lines.push(
         `Active Suppliers,${report.kpis.activeSuppliers},${report.kpis.previous.activeSuppliers},${report.kpis.suppliersChangePct}%`,
@@ -40,13 +40,25 @@ export function exportReportCsv(
     lines.push(
         `Total Quantity Procured,${report.kpis.totalQuantity.toFixed(2)},${report.kpis.previous.totalQuantity.toFixed(2)},${report.kpis.qtyChangePct}%`,
     );
+    lines.push(
+        `Total Credit Bills Settled,${report.kpis.creditBillsSettledCount ?? 0},${report.kpis.previousCreditSettledCount ?? 0},${report.kpis.creditSettledCountChangePct ?? 0}%`,
+    );
+    lines.push(
+        `Credit Bills Settled Spend (LKR),${csvEscape(formatPrice(report.kpis.creditBillsSettledSpend ?? 0))},${csvEscape(formatPrice(report.kpis.previousCreditSettledSpend ?? 0))},${report.kpis.creditSettledSpendChangePct ?? 0}%`,
+    );
+    lines.push(
+        `Current Unpaid Credit Bills,${report.kpis.unpaidCreditCount ?? 0},N/A,N/A`,
+    );
+    lines.push(
+        `Current Unpaid Credit Total (LKR),${csvEscape(formatPrice(report.kpis.unpaidCreditTotal ?? 0))},N/A,N/A`,
+    );
     lines.push("");
 
     lines.push("SPEND TREND OVER TIME");
     lines.push("Period,Total Spend (LKR),Bills Count");
     for (const pt of report.spendTrend) {
         lines.push(
-            `${csvEscape(pt.label)},${pt.totalSpend.toFixed(2)},${pt.billCount}`,
+            `${csvEscape(pt.label)},${csvEscape(formatPrice(pt.totalSpend))},${pt.billCount}`,
         );
     }
     lines.push("");
@@ -57,7 +69,7 @@ export function exportReportCsv(
     );
     for (const it of report.topItemsBySpend) {
         lines.push(
-            `${csvEscape(it.itemName)},${it.totalSpend.toFixed(2)},${it.spendSharePct}%,${it.totalQty.toFixed(2)},${it.avgBilledPrice.toFixed(2)}`,
+            `${csvEscape(it.itemName)},${csvEscape(formatPrice(it.totalSpend))},${it.spendSharePct}%,${it.totalQty.toFixed(2)},${csvEscape(formatPrice(it.avgBilledPrice))}`,
         );
     }
     lines.push("");
@@ -68,7 +80,7 @@ export function exportReportCsv(
     );
     for (const sup of report.topSuppliers) {
         lines.push(
-            `${csvEscape(sup.supplierName)},${sup.totalSpend.toFixed(2)},${sup.spendSharePct}%,${sup.billCount},${sup.avgBillValue.toFixed(2)}`,
+            `${csvEscape(sup.supplierName)},${csvEscape(formatPrice(sup.totalSpend))},${sup.spendSharePct}%,${sup.billCount},${csvEscape(formatPrice(sup.avgBillValue))}`,
         );
     }
     lines.push("");
@@ -79,7 +91,7 @@ export function exportReportCsv(
     );
     for (const pv of report.priceVariance) {
         lines.push(
-            `${csvEscape(pv.itemName)},${pv.currentDefaultPrice !== null ? pv.currentDefaultPrice.toFixed(2) : "N/A"},${pv.minBilledPrice.toFixed(2)},${pv.maxBilledPrice.toFixed(2)},${pv.avgBilledPrice.toFixed(2)},${pv.priceChangePct}%,${pv.spreadPct}%`,
+            `${csvEscape(pv.itemName)},${pv.currentDefaultPrice !== null ? csvEscape(formatPrice(pv.currentDefaultPrice)) : "N/A"},${csvEscape(formatPrice(pv.minBilledPrice))},${csvEscape(formatPrice(pv.maxBilledPrice))},${csvEscape(formatPrice(pv.avgBilledPrice))},${pv.priceChangePct}%,${pv.spreadPct}%`,
         );
     }
 
@@ -182,7 +194,7 @@ export function exportReportPdfSummary(
     .meta { text-align: right; font-size: 11.5px; color: #4b5563; }
     .kpi-grid {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 10px;
         margin-bottom: 18px;
     }
@@ -277,6 +289,16 @@ export function exportReportPdfSummary(
             <div class="kpi-label">Total Quantity</div>
             <div class="kpi-val">${report.kpis.totalQuantity.toFixed(1)}</div>
             <div class="kpi-delta">${report.kpis.qtyChangePct >= 0 ? "+" : ""}${report.kpis.qtyChangePct}% vs prior</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Credit Bills Settled</div>
+            <div class="kpi-val">${report.kpis.creditBillsSettledCount ?? 0}</div>
+            <div class="kpi-delta">LKR ${formatPrice(report.kpis.creditBillsSettledSpend ?? 0)}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Unpaid Credit Total</div>
+            <div class="kpi-val">LKR ${formatPrice(report.kpis.unpaidCreditTotal ?? 0)}</div>
+            <div class="kpi-delta">${report.kpis.unpaidCreditCount ?? 0} bills pending</div>
         </div>
     </div>
 

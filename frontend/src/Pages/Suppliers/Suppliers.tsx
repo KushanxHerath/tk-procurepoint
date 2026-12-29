@@ -6,6 +6,7 @@ import {
 } from "../../Components/TableHeader/TableHeader";
 import ButtonList from "../../Layouts/ButtonList/ButtonList";
 import { useSupplierStore } from "../../stores/supplierStore";
+import { usePermissionStore } from "../../stores/permissionStore";
 import SupplierRow from "./SupplierRow/SupplierRow";
 import type { Supplier } from "../../types/types";
 import { deleteSingleSupplierById } from "../../services/supplierService";
@@ -27,6 +28,9 @@ function Suppliers() {
 
     const suppliers = useSupplierStore((state) => state.suppliers);
     const syncSuppliers = useSupplierStore((state) => state.syncSuppliers);
+    const canAdd = usePermissionStore((state) => state.can("addSupplier"));
+    const canEdit = usePermissionStore((state) => state.can("editSupplier"));
+    const canDelete = usePermissionStore((state) => state.can("deleteSupplier"));
 
     const columns: Column[] = [
         { colName: "No.", width: "65px", flex: 0, alignment: "al" },
@@ -85,13 +89,17 @@ function Suppliers() {
                 <AddSupplierModal onClose={() => setShowSupplierModal(false)} />
             )}
             <ButtonList>
-                <button
-                    type="button"
-                    className="btn orng"
-                    onClick={() => setShowSupplierModal(true)}
-                >
-                    + Add Supplier
-                </button>
+                {canAdd ? (
+                    <button
+                        type="button"
+                        className="btn orng"
+                        onClick={() => setShowSupplierModal(true)}
+                    >
+                        + Add Supplier
+                    </button>
+                ) : (
+                    <div />
+                )}
 
                 <div style={{ flexGrow: 1 }} />
 
@@ -137,6 +145,8 @@ function Suppliers() {
                             key={supplier._id || index}
                             rowNo={index + 1}
                             supplier={supplier}
+                            canEdit={canEdit}
+                            canDelete={canDelete}
                             onEditBtnPressed={(supplier: Supplier) =>
                                 setSupplierToEdit(supplier)
                             }

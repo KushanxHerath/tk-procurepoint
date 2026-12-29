@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { loginUser } from "../services/authService";
 import { getMyProfile } from "../services/userService";
 import type { User } from "../types/types";
+import { clearOwnerViewAuth } from "../utility/ownerViewAuth";
 
 export type UserRole = "Cashier" | "Manager" | "Owner";
 
@@ -20,7 +21,18 @@ export interface AuthUser {
 interface JwtPayload {
     id?: string;
     role?: UserRole;
+    loginDate?: string;
+    iat?: number;
     exp?: number;
+}
+
+function getSriLankaDateStr(date = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Colombo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(date);
 }
 
 export const AVAILABLE_AVATARS: { file: string; label: string }[] = [
@@ -75,6 +87,23 @@ function normalizeUserObject(
     };
 }
 
+function isPayloadExpiredForToday(payload: JwtPayload | null): boolean {
+    if (!payload) return true;
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+        return true;
+    }
+    const todayStr = getSriLankaDateStr(new Date());
+    const tokenDayStr =
+        payload.loginDate ||
+        (typeof payload.iat === "number"
+            ? getSriLankaDateStr(new Date(payload.iat * 1000))
+            : null);
+    if (tokenDayStr && tokenDayStr !== todayStr) {
+        return true;
+    }
+    return false;
+}
+
 function loadInitialAuth(): { token: string | null; user: AuthUser | null } {
     const token = localStorage.getItem("authToken");
     if (!token) {
@@ -82,7 +111,8 @@ function loadInitialAuth(): { token: string | null; user: AuthUser | null } {
     }
 
     const payload = decodeJwtPayload(token);
-    if (payload?.exp && payload.exp * 1000 < Date.now()) {
+    if (isPayloadExpiredForToday(payload)) {
+        clearOwnerViewAuth();
         localStorage.removeItem("authToken");
         localStorage.removeItem("user");
         return { token: null, user: null };
@@ -121,6 +151,7 @@ interface AuthState {
     updateUserInStore: (updated: Partial<AuthUser>) => void;
     refreshProfile: () => Promise<void>;
     syncFromStorage: () => void;
+    ensureDailySessionValid: () => boolean;
 }
 
 const initial = loadInitialAuth();
@@ -130,15 +161,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     user: initial.user,
 
     login: async (username, password) => {
+        clearOwnerViewAuth();
         const loggedUser = await loginUser(username, password);
         const token = localStorage.getItem("authToken");
         const authUser = normalizeUserObject(loggedUser);
         localStorage.setItem("user", JSON.stringify(authUser));
+        clearOwnerViewAuth();
         set({ token, user: authUser });
         return authUser;
     },
 
     logout: () => {
+        clearOwnerViewAuth();
         localStorage.removeItem("authToken");
         localStorage.removeItem("user");
         set({ token: null, user: null });
@@ -171,4 +205,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const current = loadInitialAuth();
         set({ token: current.token, user: current.user });
     },
+
+    ensureDailySessionValid: () => {
+        const activeToken =
+            localStorage.getItem("authToken") || get().token || "";
+        if (!activeToken) {
+            if (get().token || get().user) {
+                get().logout();
+            }
+            return false;
+        }
+        const payload = decodeJwtPayload(activeToken);
+        if (isPayloadExpiredForToday(payload)) {
+            get().logout();
+            return false;
+        }
+        return true;
+    },
 }));
+
+if (typeof window !== "undefined") {
+    window.addEventListener("tk:session-expired", () => {
+        useAuthStore.getState().logout();
+    });
+}

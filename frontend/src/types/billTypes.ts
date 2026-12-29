@@ -1,15 +1,30 @@
+export type PurchaseType = "Cash" | "Credit";
+
+export interface RubberLatexParametricData {
+    parametricKey: "RUBBER_LATEX";
+    grossWeight: number;
+    tareWeight: number | null;
+    latexMass: number;
+    metrolacReading: number | null;
+    drcFactor: number | null;
+    totalDryMass: number;
+}
+
 export interface BillRowToCreate {
     key?: string;
     item_id: string;
     itemName: string;
+    itemType?: "Flat-Rate" | "Parametric";
     qty: number;
     billedUPrice: number;
+    parametricData?: RubberLatexParametricData;
 }
 
 export interface BillToCreate {
     billId: string;
     supplier_id: string;
     supplierName: string;
+    purchaseType?: PurchaseType;
     billRows: BillRowToCreate[];
     createdOn?: string;
     lastModified?: string;
@@ -38,6 +53,11 @@ export interface BillResponse {
     supplier_id: string;
     supplierName: string;
     supplierContactNo?: string;
+    purchaseType?: PurchaseType;
+    issuedAt?: string | null;
+    isPaid?: boolean;
+    settledByName?: string;
+    issuedByName?: string;
     billRows: BillRowToCreate[];
     total?: number;
     createdAt: string;

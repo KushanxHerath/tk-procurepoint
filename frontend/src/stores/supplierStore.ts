@@ -7,7 +7,7 @@ interface SupplierStore {
     syncSuppliers: () => Promise<void>;
 }
 
-export const useSupplierStore = create<SupplierStore>((set, get) => ({
+export const useSupplierStore = create<SupplierStore>((set) => ({
     suppliers: [],
     syncSuppliers: async () => {
         try {
